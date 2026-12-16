@@ -94,10 +94,10 @@ model_url=(
   "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/8150226f50722886a275fa08e7b1fdf961732502/vae/qwen_image_2.1_vae_bf16.safetensors?download=true"
 )
 if [[ "$profile" == turbo ]]; then
-  model_rel+=("loras/Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r128.safetensors")
+  model_rel+=("loras/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors")
   model_size+=(679604800)
-  model_sha+=("bafb91d0047df3f9b8a5a850b0c967f051164314d8aad778dfa34d9c24ec345b")
-  model_url+=("https://huggingface.co/Viggle/Qwen-Image-2.1-viggle-turbo/resolve/bb26a0f38e5fe6c124aaccc9187a87eed5d9ed13/Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r128.safetensors?download=true")
+  model_sha+=("0c98591700346f9777051d4e6fa29aa94519abec0d85b1f1f672a2a3db8c94b3")
+  model_url+=("https://huggingface.co/Viggle/Qwen-Image-2.1-viggle-turbo/resolve/009a44a895ef85f7e643c80fdca9543795248867/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors?download=true")
 fi
 model_count=${#model_rel[@]}
 
@@ -376,7 +376,7 @@ model_config = sys.argv[1]
 profile = sys.argv[2]
 sys.argv = [
     "probe", "--extra-model-paths-config", model_config, "--disable-api-nodes",
-    "--fp16-unet", "--cpu-vae", "--fp32-vae", "--cache-none",
+    "--fp16-unet", "--fp32-vae", "--cache-none",
     "--disable-smart-memory", "--preview-method", "none",
 ]
 import comfy.options
@@ -405,6 +405,20 @@ FVL_COMFY_IMAGE_CONFIG="$config_path" PYTHONPATH="$bundle_dir" \
 /bin/bash -n "$comfyui_launcher"
 chmod 755 "$bundle_dir/start-frosty-qwen21" "$bundle_dir/scripts/start-comfy-image.sh"
 
+# Top-level shortcut next to ComfyUI/ so Frosty can be opened from the install root.
+frosty_shortcut=$install_root/start-frosty-qwen21.command
+if [[ "$(dirname "$bundle_dir")" == "$install_root" ]]; then
+  {
+    echo '#!/usr/bin/env bash'
+    echo "# Shortcut: runs $(basename "$bundle_dir")/start-frosty-qwen21 (passes through --base/--turbo etc.)"
+    printf 'exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/%s/start-frosty-qwen21" "$@"\n' "$(basename "$bundle_dir")"
+  } >"$frosty_shortcut"
+else
+  printf '#!/usr/bin/env bash\nexec "%s/start-frosty-qwen21" "$@"\n' "$bundle_dir" >"$frosty_shortcut"
+fi
+chmod 755 "$frosty_shortcut"
+/bin/bash -n "$frosty_shortcut"
+
 echo
 echo "Setup complete. No full image generation was run."
 echo "From now on, open Qwen Image Studio with:"
@@ -413,6 +427,7 @@ if [[ "$profile" == turbo ]]; then
 else
   echo "  \"$bundle_dir/start-frosty-qwen21\" --base"
 fi
+echo "Frosty shortcut: $frosty_shortcut"
 echo "ComfyUI-only launcher: $comfyui_launcher"
 echo "Profile: $profile"
 echo "Studio URL: http://127.0.0.1:8890/image"

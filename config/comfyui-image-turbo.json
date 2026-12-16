@@ -98,7 +98,7 @@
     }
   },
   "profile": "turbo",
-  "model_name": "Qwen Image 2.1 \u00b7 Viggle Turbo v0.2.1 r128",
+  "model_name": "Qwen Image 2.1 \u00b7 Viggle Turbo v0.3 r128",
   "sampling": {
     "default_steps": 6,
     "guidance": 1.0,

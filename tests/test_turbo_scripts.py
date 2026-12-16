@@ -79,7 +79,7 @@ def test_turbo_runtime_checks_profile_and_object_info():
     for node in ("FrostyViggleTurboLora", "FrostyViggleTurboSigmas", "BasicGuider",
                  "RandomNoise", "KSamplerSelect", "SamplerCustomAdvanced"):
         assert node in text
-    assert "Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r128.safetensors" in text
+    assert "Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors" in text
 
 
 def test_existing_adapter_profile_mismatch_stops_before_reuse(tmp_path):
@@ -100,7 +100,7 @@ def test_existing_adapter_profile_mismatch_stops_before_reuse(tmp_path):
         "diffusion_models/qwen-image-2.1-Q4_K_M.gguf",
         "text_encoders/qwen3vl_8b_int8_convrot.safetensors",
         "vae/qwen_image_2.1_vae_bf16.safetensors",
-        "loras/Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r128.safetensors",
+        "loras/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors",
     ):
         path = models / relative
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -170,7 +170,7 @@ def _setup_rerun_fixture(tmp_path: Path) -> dict[str, object]:
         'model_size+=(679604800)',
         'model_size+=(8)',
     ).replace(
-        'model_sha+=("bafb91d0047df3f9b8a5a850b0c967f051164314d8aad778dfa34d9c24ec345b")',
+        'model_sha+=("0c98591700346f9777051d4e6fa29aa94519abec0d85b1f1f672a2a3db8c94b3")',
         f'model_sha+=("{hashlib.sha256(payloads[3]).hexdigest()}")',
     )
     setup_copy.write_text(setup_text)
@@ -197,7 +197,7 @@ def _setup_rerun_fixture(tmp_path: Path) -> dict[str, object]:
         (
             "text_encoders/qwen3vl_8b_int8_convrot.safetensors",
             "vae/qwen_image_2.1_vae_bf16.safetensors",
-            "loras/Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r128.safetensors",
+            "loras/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors",
         ),
         payloads[1:],
     ):

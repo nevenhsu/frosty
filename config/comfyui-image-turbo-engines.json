@@ -5,7 +5,7 @@
       "id": "comfyui-image",
       "label": "Qwen Image 2.1 \u00b7 Viggle Turbo",
       "base": "http://127.0.0.1:8899",
-      "description": "Q4 GGUF with unmerged Viggle v0.2.1 r128; default 6 steps, guidance 1.",
+      "description": "Q4 GGUF with unmerged Viggle v0.3 r128; default 6 steps, guidance 1.",
       "capabilities": [
         "text_to_image",
         "image_edit",

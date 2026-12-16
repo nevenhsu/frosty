@@ -1,6 +1,6 @@
 # Qwen Image 2.1 Turbo on Apple Silicon
 
-This guide adds the pinned Viggle Qwen Image 2.1 v0.2.1 Turbo LoRA to the
+This guide adds the pinned Viggle Qwen Image 2.1 v0.3 Turbo LoRA to the
 portable ComfyUI setup. It is intended for an existing Apple Silicon install,
 including the selected M1 Pro 16 GB machine. The setup keeps the base Qwen
 Image 2.1 files and the Turbo LoRA in the same model directory:
@@ -10,7 +10,7 @@ Image 2.1 files and the Turbo LoRA in the same model directory:
 ├── diffusion_models/qwen-image-2.1-Q4_K_M.gguf
 ├── text_encoders/qwen3vl_8b_int8_convrot.safetensors
 ├── vae/qwen_image_2.1_vae_bf16.safetensors
-└── loras/Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r128.safetensors
+└── loras/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors
 ```
 
 The LoRA is downloaded from the pinned Hugging Face revision
@@ -143,7 +143,7 @@ while retaining the four low-noise anchors; one to four resample the six-step
 schedule. Their quality is unvalidated, and more steps do not guarantee a better
 image. Nine steps here use ordinary Turbo sampling; this is not the separate
 base-model-tail mode introduced with upstream v0.3. The installed weights remain
-the pinned v0.2.1 adapter. See [upstream sampling guidance](https://huggingface.co/Viggle/Qwen-Image-2.1-viggle-turbo#rules-that-matter).
+the pinned v0.3 adapter. See [upstream sampling guidance](https://huggingface.co/Viggle/Qwen-Image-2.1-viggle-turbo#rules-that-matter).
 
 Completed photos save per-image generation `seconds` in their PNG JSON sidecar.
 Gallery shows this value after size and seed. The first variation includes model

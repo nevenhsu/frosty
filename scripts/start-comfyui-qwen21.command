@@ -44,7 +44,7 @@ done
 [[ -f "$comfyui_dir/main.py" ]] || { echo "Missing ComfyUI main.py: $comfyui_dir/main.py" >&2; exit 1; }
 if [[ "$profile" == turbo ]]; then
   [[ -f "$comfyui_dir/custom_nodes/frosty_viggle_turbo_v021/__init__.py" ]] || { echo "Missing Turbo node bundle: $comfyui_dir/custom_nodes/frosty_viggle_turbo_v021" >&2; exit 1; }
-  [[ -f "$model_dir/loras/Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r128.safetensors" ]] || { echo "Missing Turbo LoRA: $model_dir/loras/Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r128.safetensors" >&2; exit 1; }
+  [[ -f "$model_dir/loras/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors" ]] || { echo "Missing Turbo LoRA: $model_dir/loras/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors" >&2; exit 1; }
 fi
 mkdir -p "$(dirname "$config_path")"
 {
@@ -78,7 +78,6 @@ exec /usr/bin/caffeinate -i "$python_bin" -u main.py \
   --enable-manager \
   --disable-api-nodes \
   --fp16-unet \
-  --cpu-vae \
   --fp32-vae \
   --cache-none \
   --disable-smart-memory \

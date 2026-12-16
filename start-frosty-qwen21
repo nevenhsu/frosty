@@ -132,7 +132,7 @@ elif isinstance(inputs, list):
     names = inputs
 else:
     names = []
-expected = "Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r128.safetensors"
+expected = "Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors"
 if expected not in names:
     raise SystemExit("Turbo LoRA is not available in ComfyUI object_info: " + expected)
 ' \
@@ -179,7 +179,7 @@ models=(
   "$model_dir/vae/qwen_image_2.1_vae_bf16.safetensors"
 )
 if [[ "$profile" == turbo ]]; then
-  models+=("$model_dir/loras/Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r128.safetensors")
+  models+=("$model_dir/loras/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors")
 fi
 for model in "${models[@]}"; do
   [[ -f "$model" ]] || fail "Model not found: $model"
