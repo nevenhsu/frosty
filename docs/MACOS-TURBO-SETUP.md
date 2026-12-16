@@ -9,7 +9,9 @@ Image 2.1 files and the Turbo LoRA in the same model directory:
 <install root>/qwen21-downloads/models/
 ├── diffusion_models/qwen-image-2.1-Q4_K_M.gguf
 ├── text_encoders/qwen3vl_8b_int8_convrot.safetensors
+├── diffusion_models/seedvr2_3b_int8_convrot.safetensors   (Upscale ×2)
 ├── vae/qwen_image_2.1_vae_bf16.safetensors
+├── vae/seedvr2_ema_vae_fp16.safetensors                   (Upscale ×2)
 └── loras/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors
 ```
 
@@ -108,6 +110,31 @@ qualified VRAM fit guarantee for every resolution or reference workload. This
 guide makes no five-times speed promise; verify a small consumer-path image on
 the target machine before relying on Turbo for a workload.
 
+## Upscale ×2 (SeedVR2)
+
+The Turbo profile also downloads SeedVR2 3B INT8 (3,458,259,704 bytes, SHA-256
+`c3dec8bcc5916843a8a858572970597462e1f2dc598d6dfd818f6cd40f53a157`) and its VAE
+(501,324,814 bytes, SHA-256
+`20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1`) from
+`Comfy-Org/SeedVR2` at revision `a31b4bb015e3c4c5e0f518cfbe071c808e3929ce`.
+The base profile has no upscale.
+
+In the Studio, choose the **Upscale ×2** workspace and add one image (upload or
+from the gallery), or press **Upscale ×2** on any result or gallery card. No
+prompt is used. Sources are limited to 1024 × 1024 pixels. The run is two
+ComfyUI prompts, encode + sample and then a CPU decode, so the 3B model and the
+VAE decode never share memory; only the SeedVR2 VAE runs on the CPU, and Qwen
+renders keep the GPU VAE. Measured on an M1 Pro 16 GB: 512 → 1024 in about 2
+minutes, 1024 → 2048 in about 7.5 minutes, with free memory staying above 29 %.
+For comparison, the same 512 source run as a single ComfyUI prompt with the
+SeedVR2 VAE on the GPU failed twice with an MPS out-of-memory error (once in the
+encode, once in the decode), as free memory fell to 2–3 % and swap reached about
+13 GB. The two-prompt run of that source finished in about 120 seconds, with
+free memory at least 30 % and swap peaking near 4.5 GB, about 2 GB of which
+was already in use before the run.
+The result is saved as a new gallery image. SeedVR2 adds real detail but does
+not repair broken text; re-render with another seed for that.
+
 ## Rerun on another Mac
 
 For a Mac that already has the three verified Qwen Image 2.1 files and a
@@ -120,8 +147,8 @@ ComfyUI installation, use these two commands from the checkout:
 
 The default Turbo rerun verifies the existing model files and reuses a
 compatible ComfyUI source, `.venv`, settings, and model-path configuration. If
-the base files are already present, the only model download is the missing
-Turbo LoRA. Existing model files that fail size or SHA-256 verification stop the
+the base files are already present, the only model downloads are the missing
+Turbo LoRA and the two SeedVR2 upscale files (about 4 GB). Existing model files that fail size or SHA-256 verification stop the
 rerun before any replacement or network request; inspect the file and rerun
 after correcting it. A valid model symlink is verified through its target.
 

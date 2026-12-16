@@ -21,7 +21,7 @@ ice-cyan, and mint design, with controls tailored to each engine.
 
 | Component | What you get | What it needs |
 | --- | --- | --- |
-| **Frosty Image** | Qwen Image 2.1 creation, editing, compositing, RGBA, masks and official prompt enhancement | Local model files and a compatible NVIDIA/CUDA installation; a Windows RTX 4080 16 GB NF4 profile has been tested |
+| **Frosty Image** | Qwen Image 2.1 creation, editing, compositing, RGBA, masks, official prompt enhancement and SeedVR2 Upscale ×2 | Local model files and a compatible NVIDIA/CUDA installation (a Windows RTX 4080 16 GB NF4 profile has been tested), or an Apple Silicon Mac through ComfyUI (Turbo profile tested on an M1 Pro 16 GB) |
 | **Frosty VL** | Queued video clips, Scene Lab, opening frames, engine-aware controls and a recoverable video library | A separately configured video backend; requirements depend on the model |
 | **Frosty MCP** | 12 tools that let an agent use both workspaces | Python 3.10+ and a reachable Studio; no GPU or weights on the companion machine |
 
@@ -53,13 +53,22 @@ benchmark is represented by this screenshot.*
 - **Detailed generation controls.** Seven aspect ratios, 512/1K/2K presets,
   bounded custom dimensions, steps, seed, negative prompt, guidance, reference
   detail, context caching and one to four sequential variations.
+- **Upscale ×2 with SeedVR2** (macOS Turbo profile). Choose the Upscale ×2
+  workspace and add any image, or press Upscale ×2 on a result or gallery card.
+  No prompt is needed, one progress bar covers the run, and the result is saved
+  as a new gallery image. Sources up to 1024 × 1024; on an M1 Pro 16 GB, 512 →
+  1024 takes about 2 minutes and 1024 → 2048 about 7.5 minutes. It adds real
+  detail but does not repair broken text.
 - **A library you can recover.** Download, reuse, delete one or many images,
   Undo, and restore from Trash with metadata retained. No permanent-purge command.
 - **Optional image DWM.** A matching, separately supplied direction bank enables
   runtime controls. Omitted MCP strength preserves the engine's default.
 
 Read the [Image guide](IMAGE-STUDIO.md) for parameters, limits, persistence and API
-examples. Start installation with the [Windows walkthrough](docs/WINDOWS-IMAGE-SETUP.md).
+examples. Start installation with the [Windows walkthrough](docs/WINDOWS-IMAGE-SETUP.md),
+or on Apple Silicon with the [macOS Turbo guide](docs/MACOS-TURBO-SETUP.md): one
+setup command downloads Qwen Image 2.1, the Viggle Turbo v0.3 LoRA and the
+SeedVR2 upscale models, each pinned and SHA-256 verified.
 
 ## Frosty VL: from a shot to a sequence
 
@@ -150,6 +159,10 @@ and synthetic FFmpeg scene assembly. These are software-workflow checks.
 The earlier native Windows Image profile was exercised on an RTX 4080 16 GB with
 NF4, references, both official enhancers, masks and transparency. Resolution,
 reference count, memory pressure and checkpoint switching affect performance.
+On an M1 Pro 16 GB, the macOS Turbo profile rendered a
+512 × 512 v0.3 image in about 110 seconds, and SeedVR2 Upscale ×2 completed at
+512 and 1024 sources with free memory staying above 29 %; the same 512 source
+run as one prompt with the GPU VAE ran out of memory.
 There is no universal VRAM-fit or speed guarantee. Live VL generation for the new
 workflow still requires a loaded model and an installation smoke test.
 
