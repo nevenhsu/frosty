@@ -1,0 +1,93 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "frosty_source.png"
+    },
+    "_meta": {
+      "title": "01 來源圖 | Frosty 上傳"
+    }
+  },
+  "51": {
+    "class_type": "FrostyCPUVAELoader",
+    "inputs": {
+      "vae_name": "seedvr2_ema_vae_fp16.safetensors"
+    },
+    "_meta": {
+      "title": "03 SeedVR2 VAE（CPU）"
+    }
+  },
+  "57": {
+    "class_type": "ResizeImageMaskNode",
+    "inputs": {
+      "input": [
+        "1",
+        0
+      ],
+      "resize_type": "scale by multiplier",
+      "resize_type.multiplier": 2,
+      "scale_method": "lanczos"
+    },
+    "_meta": {
+      "title": "02 放大到目標尺寸"
+    }
+  },
+  "71": {
+    "class_type": "FrostyLoadStashedLatent",
+    "inputs": {
+      "key": "frosty_key"
+    },
+    "_meta": {
+      "title": "04 讀取第一段 latent"
+    }
+  },
+  "55": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": [
+        "71",
+        0
+      ],
+      "vae": [
+        "51",
+        0
+      ],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 64,
+      "temporal_overlap": 8
+    },
+    "_meta": {
+      "title": "05 分塊解碼（CPU）"
+    }
+  },
+  "59": {
+    "class_type": "SeedVR2PostProcessing",
+    "inputs": {
+      "images": [
+        "55",
+        0
+      ],
+      "original_resized_images": [
+        "57",
+        0
+      ],
+      "color_correction_method": "lab"
+    },
+    "_meta": {
+      "title": "06 色彩校正"
+    }
+  },
+  "9": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "59",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "07 暫存結果 | Frosty 取回後保存"
+    }
+  }
+}

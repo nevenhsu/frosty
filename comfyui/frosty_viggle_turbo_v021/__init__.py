@@ -3,6 +3,7 @@ from .viggle_turbo import ViggleTurboSigmas
 from .runtime import FrostyViggleTurboLora
 from .references import FrostyLoadReferenceImages
 from .schedules import raw_nodes
+from .upscale import FrostyCPUVAELoader, FrostyStashLatent, FrostyLoadStashedLatent
 
 
 class FrostyViggleTurboSigmas(ViggleTurboSigmas):
@@ -21,9 +22,15 @@ NODE_CLASS_MAPPINGS = {
     "FrostyViggleTurboLora": FrostyViggleTurboLora,
     "FrostyViggleTurboSigmas": FrostyViggleTurboSigmas,
     "FrostyLoadReferenceImages": FrostyLoadReferenceImages,
+    "FrostyCPUVAELoader": FrostyCPUVAELoader,
+    "FrostyStashLatent": FrostyStashLatent,
+    "FrostyLoadStashedLatent": FrostyLoadStashedLatent,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     "FrostyViggleTurboLora": "Frosty · Viggle Turbo v0.2.1 LoRA (unmerged)",
     "FrostyViggleTurboSigmas": "Frosty · Viggle Turbo Sigmas",
     "FrostyLoadReferenceImages": "Frosty · Ordered reference images",
+    "FrostyCPUVAELoader": "Frosty · Load VAE on CPU",
+    "FrostyStashLatent": "Frosty · Stash latent for next prompt",
+    "FrostyLoadStashedLatent": "Frosty · Load stashed latent",
 }

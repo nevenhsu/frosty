@@ -157,6 +157,57 @@ class WorkflowSpec:
 
 
 @dataclass(frozen=True)
+class UpscaleStage:
+    template: dict[str, Any]
+    bindings: dict[str, tuple[str, str]]
+
+
+@dataclass(frozen=True)
+class UpscaleConfig:
+    label: str
+    scale: int
+    max_source_pixels: int
+    encode: UpscaleStage
+    decode: UpscaleStage
+
+
+def _upscale_config(raw: Any, base: Path) -> UpscaleConfig | None:
+    """Two prompts: encode + sample (stashes a latent), then decode after the DiT is freed."""
+    if raw is None:
+        return None
+    if not isinstance(raw, Mapping):
+        raise ComfyConfigError("upscale must be an object")
+    stages = {}
+    required = {"encode": {"image", "seed", "key"}, "decode": {"image", "key", "output"}}
+    for name, fields in required.items():
+        entry = raw.get(name)
+        if not isinstance(entry, Mapping):
+            raise ComfyConfigError(f"upscale.{name} must be an object")
+        path = _as_path(_first(entry, "path"), base, f"upscale.{name}.path")
+        try:
+            template = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ComfyConfigError(f"Cannot read upscale {name} workflow {path}: {exc}") from exc
+        _workflow_nodes(template, f"upscale {name} workflow")
+        bindings_raw = entry.get("bindings")
+        if not isinstance(bindings_raw, Mapping) or set(bindings_raw) != fields:
+            raise ComfyConfigError(f"upscale.{name}.bindings must bind exactly: " + ", ".join(sorted(fields)))
+        bindings = {}
+        for field, value in bindings_raw.items():
+            node, input_name = _binding_parts(value, f"upscale.{name}.{field}", allow_node_only=field == "output")
+            if node not in template or (input_name is not None and input_name not in template[node]["inputs"]):
+                raise ComfyConfigError(f"upscale.{name}.{field} references a missing node or input")
+            bindings[field] = (node, input_name or "")
+        stages[name] = UpscaleStage(template, bindings)
+    label, scale, limit = raw.get("label", "Upscale"), raw.get("scale"), raw.get("max_source_pixels")
+    if not isinstance(label, str) or not label.strip() or type(scale) is not int or scale < 2:
+        raise ComfyConfigError("upscale needs a label and an integer scale of at least 2")
+    if type(limit) is not int or limit < 1:
+        raise ComfyConfigError("upscale.max_source_pixels must be a positive integer")
+    return UpscaleConfig(label, scale, limit, stages["encode"], stages["decode"])
+
+
+@dataclass(frozen=True)
 class ComfyConfig:
     comfyui_url: str
     output_dir: Path
@@ -169,6 +220,7 @@ class ComfyConfig:
     profile: str = "base"
     model_name: str = "ComfyUI"
     max_references: int | None = None
+    upscale: UpscaleConfig | None = None
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any], source: str | os.PathLike[str] | None = None) -> "ComfyConfig":
@@ -273,7 +325,8 @@ class ComfyConfig:
         if max_references is not None and (type(max_references) is not int or not 1 <= max_references <= MAX_REFERENCES):
             raise ComfyConfigError("max_references must be an integer between 1 and 16")
         return cls(url.rstrip("/"), output_dir, workflows, supported_modes, timeout, poll_interval,
-                   poll_timeout, sampling, profile, model_name, max_references)
+                   poll_timeout, sampling, profile, model_name, max_references,
+                   _upscale_config(raw.get("upscale"), base))
 
 
 def load_config(path: str | os.PathLike[str] | None = None) -> ComfyConfig | None:
@@ -393,6 +446,10 @@ class ComfyClient:
             raise ComfyError(_error_text(result))
         return result
 
+    def free(self) -> None:
+        """Ask ComfyUI to drop loaded models before a memory-heavy prompt."""
+        self._request("POST", "/free", {"unload_models": True, "free_memory": True})
+
     def queue(self) -> Mapping[str, Any]:
         result = self._request("GET", "/queue")
         return result if isinstance(result, Mapping) else {}
@@ -457,6 +514,53 @@ class ImageRequest(BaseModel):
         if self.mode == "masked":
             _decode_mask(self.mask_b64, self.images_b64[0])
         return self
+
+
+class UpscaleRequest(BaseModel):
+    """Upscale a gallery image by name, or an uploaded image."""
+    model_config = ConfigDict(extra="forbid")
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    image_b64: str | None = None
+
+    @model_validator(mode="after")
+    def one_source(self):
+        if (self.name is None) == (self.image_b64 is None):
+            raise ValueError("Give either a gallery image name or one uploaded image")
+        return self
+
+
+# One progress bar for the whole two-prompt upscale: (stage, class) -> (start %, end %, label).
+UPSCALE_BANDS = {
+    (0, "UNETLoader"): (1, 1, "Loading upscale model"),
+    (0, "FrostyCPUVAELoader"): (1, 1, "Loading upscale model"),
+    (0, "VAEEncodeTiled"): (3, 35, "Encoding image"),
+    (0, "SeedVR2Conditioning"): (35, 35, "Upscaling"),
+    (0, "KSampler"): (35, 45, "Upscaling"),
+    (0, "FrostyStashLatent"): (45, 45, "Releasing upscale model"),
+    (1, "VAEDecodeTiled"): (48, 96, "Decoding image"),
+    (1, "SeedVR2PostProcessing"): (96, 96, "Matching colors"),
+    (1, "PreviewImage"): (98, 98, "Preparing image output"),
+}
+
+
+def upscale_updates(event: Mapping[str, Any], prompt_id: str, workflow: Mapping[str, Any],
+                    stage: int) -> list[dict[str, Any]]:
+    data = event.get("data")
+    if not isinstance(data, Mapping) or data.get("prompt_id") != prompt_id:
+        return []
+    node = workflow.get(str(data.get("node")))
+    band = UPSCALE_BANDS.get((stage, node.get("class_type"))) if isinstance(node, Mapping) else None
+    if band is None:
+        return []
+    start, end, label = band
+    percent = start
+    if event.get("type") == "progress":
+        value, maximum = data.get("value"), data.get("max")
+        if type(value) in (int, float) and type(maximum) in (int, float) and maximum > 0 and 0 <= value <= maximum:
+            percent = start + (end - start) * value / maximum
+    elif event.get("type") != "executing":
+        return []
+    return [{"stage": label, "progress_determinate": True, "completed_steps": round(percent, 1)}]
 
 
 def _decode_reference(value: str) -> tuple[bytes, str]:
@@ -617,6 +721,14 @@ class ComfyImageEngine:
                 result.pop("_started_at", None)
             return result
 
+    def _trim_jobs(self) -> None:
+        while len(self.jobs) >= 100:
+            old = next((key for key, value in self.jobs.items()
+                        if value["status"] in {"done", "error", "cancelled"}), None)
+            if old is None:
+                break
+            self.jobs.pop(old)
+
     def submit(self, spec: ImageRequest) -> dict[str, Any]:
         if not isinstance(spec, ImageRequest):
             spec = ImageRequest.model_validate(spec)
@@ -628,12 +740,7 @@ class ComfyImageEngine:
         with self.lock:
             if self.pending.full():
                 raise HTTPException(429, "The image queue is full; wait for a render to finish")
-            while len(self.jobs) >= 100:
-                old = next((key for key, value in self.jobs.items()
-                            if value["status"] in {"done", "error", "cancelled"}), None)
-                if old is None:
-                    break
-                self.jobs.pop(old)
+            self._trim_jobs()
             job_id = "img_" + secrets.token_hex(12)
             seed = spec.seed if spec.seed is not None else secrets.randbelow(2**31)
             self.jobs[job_id] = {
@@ -650,6 +757,124 @@ class ComfyImageEngine:
                 self.jobs.pop(job_id, None)
                 raise HTTPException(429, "The image queue is full; wait for a render to finish")
         return self.get(job_id)
+
+    def submit_upscale(self, request: UpscaleRequest) -> dict[str, Any]:
+        if not self.ready:
+            raise HTTPException(503, self.error or "ComfyUI image adapter is not configured")
+        upscale = self.config.upscale
+        if upscale is None:
+            raise ComfyConfigError("Upscaling is not enabled by this ComfyUI configuration")
+        if request.name is not None:
+            try:
+                path = self.library.file(request.name)
+            except (OSError, ValueError) as exc:
+                raise HTTPException(404, "Image not found") from exc
+            source, data, source_name = self.library._item(path), path.read_bytes(), path.name
+        else:
+            data, _ = _decode_reference(request.image_b64)
+            source, source_name = {}, "upload"
+        with Image.open(io.BytesIO(data)) as image:
+            width, height = image.size
+        if width * height > upscale.max_source_pixels:
+            raise ComfyConfigError(f"Upscale accepts images up to {upscale.max_source_pixels:,} pixels "
+                                   f"on this machine; this one is {width} × {height}")
+        with self.lock:
+            if self.pending.full():
+                raise HTTPException(429, "The image queue is full; wait for a render to finish")
+            self._trim_jobs()
+            job_id = "img_" + secrets.token_hex(12)
+            self.jobs[job_id] = {
+                "id": job_id, "kind": "upscale", "mode": "upscale",
+                "status": "queued", "stage": "Queued", "seed": source.get("seed") or 0,
+                "created_at": time.time(), "updated_at": time.time(), "outputs": [],
+                "cancel": False, "completed_steps": 0, "total_steps": 100, "progress_determinate": True,
+                "prompt_ids": [], "published": [], "source": source_name,
+                "_spec": {"data": data, "source": source, "source_name": source_name},
+            }
+            try:
+                self.pending.put_nowait(job_id)
+            except queue.Full:
+                self.jobs.pop(job_id, None)
+                raise HTTPException(429, "The image queue is full; wait for a render to finish")
+        return self.get(job_id)
+
+    def _run_upscale(self, job_id: str, job: Mapping[str, Any]) -> None:
+        upscale, spec = self.config.upscale, job["_spec"]
+        started = time.monotonic()
+        self.update(job_id, status="running", stage="Uploading image", _started_at=started)
+        with Image.open(io.BytesIO(spec["data"])) as image:
+            buffer = io.BytesIO()
+            image.convert("RGB").save(buffer, format="PNG")
+        response = self.client.upload(buffer.getvalue(), f"frosty_{job_id}_upscale.png")
+        filename = response.get("name", response.get("filename")) if isinstance(response, Mapping) else None
+        if not filename:
+            raise ComfyError("ComfyUI upload did not return a filename")
+        subfolder = response.get("subfolder", "")
+        values = {"image": f"{subfolder}/{filename}" if subfolder else str(filename),
+                  "key": job_id.removeprefix("img_"), "seed": 42}
+
+        def publish(prompt_id, outputs):
+            if stage == 1:  # The encode prompt only stashes a latent.
+                self._publish_upscale(job_id, spec, prompt_id, outputs, started)
+
+        with self.client.progress() if hasattr(self.client, "progress") else nullcontext() as progress:
+            for stage, stage_spec in enumerate((upscale.encode, upscale.decode)):
+                if self.get(job_id).get("cancel"):
+                    self.update(job_id, status="cancelled", stage="Cancelled")
+                    return
+                workflow = copy.deepcopy(stage_spec.template)
+                for field, (node, input_name) in stage_spec.bindings.items():
+                    if field != "output":
+                        workflow[node]["inputs"][input_name] = values[field]
+                # Qwen and the SeedVR2 DiT must not share 16 GB with the next stage.
+                if hasattr(self.client, "free"):
+                    self.client.free()
+                prompt_id = str(self.client.prompt(workflow)["prompt_id"])
+                self.update(job_id, prompt_ids=self.get(job_id).get("prompt_ids", []) + [prompt_id],
+                            stage="Waiting for ComfyUI")
+                outcome = self._wait_prompt(
+                    job_id, prompt_id, None, job["seed"], 0, started, progress, workflow,
+                    updates_for=lambda event, s=stage, w=workflow, p=prompt_id: upscale_updates(event, p, w, s),
+                    publish=publish)
+                if outcome != "done":
+                    return
+        if self.get(job_id).get("cancel"):
+            self.update(job_id, status="cancelled", stage="Cancelled")
+            return
+        self.update(job_id, status="done", stage="Complete", completed_steps=100,
+                    seconds=round(time.monotonic() - started, 2))
+
+    def _publish_upscale(self, job_id: str, spec: Mapping[str, Any], prompt_id: str,
+                         outputs: Mapping[str, Any], started: float) -> dict[str, Any]:
+        upscale = self.config.upscale
+        node = upscale.decode.bindings["output"][0]
+        images = outputs.get(node, {}).get("images", []) if isinstance(outputs, Mapping) else []
+        descriptor = next((item for item in images if isinstance(item, Mapping) and item.get("filename")), None)
+        if descriptor is None:
+            raise ComfyError("ComfyUI completed the upscale without an image output")
+        raw = self.client.view(str(descriptor["filename"]), str(descriptor.get("subfolder", "")),
+                               str(descriptor.get("type", "output")))
+        with Image.open(io.BytesIO(raw)) as source:
+            image = source.convert("RGB").copy()
+        source = spec["source"]
+        seed = source.get("seed") or 0
+        name = f"image_{time.strftime('%Y%m%d_%H%M%S')}_{seed}_x{upscale.scale}_{secrets.token_hex(4)}.png"
+        seconds = round(time.monotonic() - started, 2)
+        metadata = {
+            "prompt": source.get("prompt"), "effective_prompt": source.get("effective_prompt"),
+            "seed": seed, "mode": "upscale", "width": image.width, "height": image.height,
+            "upscale_scale": upscale.scale, "upscale_source": spec["source_name"],
+            "engine_id": "comfyui", "engine_label": upscale.label, "profile": self.config.profile,
+            "comfy_prompt_id": prompt_id, "created_at": time.time(), "seconds": seconds,
+        }
+        with self.lock:
+            if self.jobs[job_id].get("cancel"):
+                raise JobCancelled()
+            saved = self.library.publish(image, name, metadata)
+            output = {"id": saved["id"], "name": name, "file_url": "/files/" + name,
+                      "seed": seed, "width": image.width, "height": image.height}
+            self.update(job_id, outputs=[output], seconds=seconds)
+        return output
 
     def cancel(self, job_id: str) -> dict[str, Any]:
         with self.lock:
@@ -831,6 +1056,8 @@ class ComfyImageEngine:
 
     def _run(self, job_id: str) -> None:
         job = self.get(job_id, private=True)
+        if job.get("kind") == "upscale":
+            return self._run_upscale(job_id, job)
         spec = _job_spec(job)
         started = time.monotonic()
         self.update(job_id, status="running", stage="Uploading references", _started_at=started)
@@ -888,8 +1115,10 @@ class ComfyImageEngine:
         self.update(job_id, status="done", stage="Complete", seconds=round(time.monotonic() - started, 2),
                     completed_steps=spec.steps * spec.n, progress_determinate=True)
 
-    def _wait_prompt(self, job_id: str, prompt_id: str, spec: ImageRequest, seed: int,
-                     variation: int, started: float, progress=None, workflow=None) -> str:
+    def _wait_prompt(self, job_id: str, prompt_id: str, spec: ImageRequest | None, seed: int,
+                     variation: int, started: float, progress=None, workflow=None,
+                     updates_for=None, publish=None) -> str:
+        """``updates_for(event)`` and ``publish(prompt_id, outputs)`` override image-job behaviour."""
         deadline = time.monotonic() + (self.config.poll_timeout if self.config else 86_400)
         while time.monotonic() < deadline:
             job = self.get(job_id)
@@ -900,6 +1129,11 @@ class ComfyImageEngine:
                 continue
             if progress is not None:
                 for event in progress.events():
+                    if updates_for is not None:
+                        for update in updates_for(event):
+                            if update["completed_steps"] >= self.get(job_id).get("completed_steps", 0):
+                                self.update(job_id, **update)
+                        continue
                     for update in event_updates(event, prompt_id, workflow or {}):
                         if update.get("progress_determinate"):
                             current = self.get(job_id)
@@ -938,8 +1172,11 @@ class ComfyImageEngine:
                     self.update(job_id, status="cancelled", stage="Cancelled")
                     return "cancelled"
                 try:
-                    self.update(job_id, stage="Saving image", progress_determinate=False)
-                    self._publish_outputs(job_id, spec, seed, prompt_id, outputs, variation, round(time.monotonic() - started, 2))
+                    if publish is not None:
+                        publish(prompt_id, outputs)
+                    else:
+                        self.update(job_id, stage="Saving image", progress_determinate=False)
+                        self._publish_outputs(job_id, spec, seed, prompt_id, outputs, variation, round(time.monotonic() - started, 2))
                 except JobCancelled:
                     continue
                 except Exception as exc:
@@ -952,8 +1189,11 @@ class ComfyImageEngine:
                 # Older Comfy versions omit status.completed once outputs are
                 # available; success plus outputs is still terminal.
                 try:
-                    self.update(job_id, stage="Saving image", progress_determinate=False)
-                    self._publish_outputs(job_id, spec, seed, prompt_id, outputs, variation, round(time.monotonic() - started, 2))
+                    if publish is not None:
+                        publish(prompt_id, outputs)
+                    else:
+                        self.update(job_id, stage="Saving image", progress_determinate=False)
+                        self._publish_outputs(job_id, spec, seed, prompt_id, outputs, variation, round(time.monotonic() - started, 2))
                 except JobCancelled:
                     continue
                 except Exception:
@@ -1104,6 +1344,9 @@ def health():
         capabilities.append("mask_edit")
     if "annotate" in configured_modes:
         capabilities.append("annotation_edit")
+    upscale = engine.config.upscale if engine.config else None
+    if upscale is not None:
+        capabilities.append("upscale")
     controls = {"max_references": max_references,
                 "max_references_by_mode": {"masked": reference_limit("masked")}
                 if "masked" in configured_modes else {},
@@ -1112,6 +1355,9 @@ def health():
                 "edit_reference_resolution": 384,
                 "steps": {"min": 1, "default": 20, "step": 1},
                 "guidance": {"default": 1, "step": 0.5}}
+    if upscale is not None:
+        controls["upscale"] = {"label": upscale.label, "scale": upscale.scale,
+                               "max_source_pixels": upscale.max_source_pixels}
     if engine.config and engine.config.profile == "turbo":
         controls["resolution_default"] = 512
         controls["edit_reference_resolution"] = 512
@@ -1142,6 +1388,14 @@ def health():
 def submit(spec: ImageRequest):
     try:
         return engine.submit(spec)
+    except (ComfyConfigError, ValueError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/upscale", status_code=202)
+def submit_upscale(request: UpscaleRequest):
+    try:
+        return engine.submit_upscale(request)
     except (ComfyConfigError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
 

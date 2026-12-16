@@ -98,6 +98,13 @@ if [[ "$profile" == turbo ]]; then
   model_size+=(679604800)
   model_sha+=("0c98591700346f9777051d4e6fa29aa94519abec0d85b1f1f672a2a3db8c94b3")
   model_url+=("https://huggingface.co/Viggle/Qwen-Image-2.1-viggle-turbo/resolve/009a44a895ef85f7e643c80fdca9543795248867/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors?download=true")
+  # SeedVR2 3B for Studio's Upscale ×2 (two-prompt run, VAE on the CPU).
+  model_rel+=("diffusion_models/seedvr2_3b_int8_convrot.safetensors" "vae/seedvr2_ema_vae_fp16.safetensors")
+  model_size+=(3458259704 501324814)
+  model_sha+=("c3dec8bcc5916843a8a858572970597462e1f2dc598d6dfd818f6cd40f53a157"
+              "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1")
+  model_url+=("https://huggingface.co/Comfy-Org/SeedVR2/resolve/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce/diffusion_models/seedvr2_3b_int8_convrot.safetensors?download=true"
+              "https://huggingface.co/Comfy-Org/SeedVR2/resolve/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce/vae/seedvr2_ema_vae_fp16.safetensors?download=true")
 fi
 model_count=${#model_rel[@]}
 
@@ -204,7 +211,7 @@ check_turbo_node_bundle() {
   local installed=$comfyui_dir/custom_nodes/frosty_viggle_turbo_v021
   local name
   [[ -f "$source/__init__.py" && -f "$source/viggle_turbo.py" ]] || fail "Turbo node bundle source is incomplete: $source"
-  for name in __init__.py runtime.py references.py schedules.py viggle_turbo.py LICENSE NOTICE UPSTREAM.md; do
+  for name in __init__.py runtime.py references.py schedules.py upscale.py viggle_turbo.py LICENSE NOTICE UPSTREAM.md; do
     [[ -f "$source/$name" ]] || continue
     [[ -f "$installed/$name" ]] || fail "Turbo node bundle is missing: $installed/$name"
     cmp -s "$source/$name" "$installed/$name" || fail "Turbo node bundle identity mismatch: $installed/$name"
@@ -306,7 +313,7 @@ install_turbo_node_bundle() {
   mkdir -p "$custom_nodes"
   if [[ -d "$installed" && ! -L "$installed" ]]; then
     bundle_current=1
-    for name in __init__.py runtime.py references.py schedules.py viggle_turbo.py LICENSE NOTICE UPSTREAM.md; do
+    for name in __init__.py runtime.py references.py schedules.py upscale.py viggle_turbo.py LICENSE NOTICE UPSTREAM.md; do
       [[ -f "$source/$name" ]] || continue
       if [[ ! -f "$installed/$name" ]] || ! cmp -s "$source/$name" "$installed/$name"; then
         bundle_current=0
@@ -392,7 +399,10 @@ required = {
 }
 if profile == "turbo":
     required.update({"FrostyViggleTurboLora", "FrostyViggleTurboSigmas", "BasicGuider",
-                     "RandomNoise", "KSamplerSelect", "SamplerCustomAdvanced", "FrostyLoadReferenceImages"})
+                     "RandomNoise", "KSamplerSelect", "SamplerCustomAdvanced", "FrostyLoadReferenceImages",
+                     "UNETLoader", "ResizeImageMaskNode", "SeedVR2Preprocess", "SeedVR2Conditioning",
+                     "SeedVR2PostProcessing", "VAEEncodeTiled", "VAEDecodeTiled", "PreviewImage",
+                     "FrostyCPUVAELoader", "FrostyStashLatent", "FrostyLoadStashedLatent"})
 missing = required - set(nodes.NODE_CLASS_MAPPINGS)
 if missing:
     raise RuntimeError("Missing required ComfyUI nodes: " + ", ".join(sorted(missing)))

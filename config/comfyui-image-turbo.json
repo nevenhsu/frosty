@@ -98,11 +98,47 @@
     }
   },
   "profile": "turbo",
-  "model_name": "Qwen Image 2.1 \u00b7 Viggle Turbo v0.3 r128",
+  "model_name": "Qwen Image 2.1 · Viggle Turbo v0.3 r128",
   "sampling": {
     "default_steps": 6,
     "guidance": 1.0,
     "negative_prompt": false
   },
-  "max_references": 16
+  "max_references": 16,
+  "upscale": {
+    "label": "SeedVR2 3B ×2",
+    "scale": 2,
+    "max_source_pixels": 1048576,
+    "encode": {
+      "path": "../workflows/seedvr2_upscale_encode_api.json",
+      "bindings": {
+        "image": [
+          "1",
+          "image"
+        ],
+        "seed": [
+          "54",
+          "seed"
+        ],
+        "key": [
+          "70",
+          "key"
+        ]
+      }
+    },
+    "decode": {
+      "path": "../workflows/seedvr2_upscale_decode_api.json",
+      "bindings": {
+        "image": [
+          "1",
+          "image"
+        ],
+        "key": [
+          "71",
+          "key"
+        ],
+        "output": "9"
+      }
+    }
+  }
 }
