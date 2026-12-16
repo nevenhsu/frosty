@@ -257,7 +257,7 @@ function renderGallery(){
     check.onchange=()=>{check.checked?selectedGallery.add(item.id):selectedGallery.delete(item.id);article.classList.toggle('selected',check.checked);updateSelection();};
     const label=document.createElement('span');label.textContent=new Date((item.deleted_at||item.created_at)*1000).toLocaleString();selection.append(check,label);article.append(selection);
     if(galleryTab==='photos'){
-      const image=document.createElement('img');image.src=item.file_url;image.loading='lazy';image.className='checker';image.alt=item.prompt||'Saved image';image.tabIndex=0;
+      const image=document.createElement('img');image.src=item.thumb_url||item.file_url;image.loading='lazy';image.decoding='async';image.className='checker';image.alt=item.prompt||'Saved image';image.tabIndex=0;
       image.onclick=()=>{$('#results').replaceChildren();resultCard(item,$('#results'));$('#canvas-title').textContent=item.prompt||item.name;$('#results').scrollIntoView({behavior:'smooth'});};image.onkeydown=e=>{if(e.key==='Enter')image.click();};article.append(image);
     }else{const placeholder=document.createElement('div');placeholder.className='trash-placeholder';placeholder.textContent=item.name+(item.state==='trashed'?'':' · recovery pending');article.append(placeholder);}
     const info=document.createElement('div');info.className='gallery-info';const prompt=document.createElement('p');prompt.textContent=item.prompt||item.name;info.append(prompt);

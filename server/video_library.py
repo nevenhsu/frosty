@@ -11,6 +11,7 @@ class VideoLibrary(ImageLibrary):
     id_prefix = 'video'
     trash_name = '.frosty-video-trash'
     file_prefix = '/api/videos/files/'
+    thumb_prefix = None
     metadata_fields = ('prompt', 'prompt_format', 'seed', 'mode', 'duration_seconds',
                        'scenes', 'engine_id', 'engine_label', 'resolution', 'aspect_ratio',
                        'num_inference_steps', 'guidance_scale', 'negative_prompt', 'width', 'height')

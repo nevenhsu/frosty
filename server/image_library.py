@@ -62,6 +62,9 @@ class ImageLibrary:
     id_prefix = "image"
     trash_name = ".frosty-trash"
     file_prefix = "/api/images/files/"
+    thumb_prefix = "/api/images/thumbs/"
+    thumb_name = ".frosty-thumbs"
+    thumb_size = 384
     metadata_fields = ("prompt", "effective_prompt", "seed", "mode", "width", "height",
                        "num_inference_steps", "seconds", "dwm_scale", "reference_count", "preserve_unmasked")
 
@@ -186,10 +189,13 @@ class ImageLibrary:
         except (OSError, ValueError):
             pass
         fields = {key: metadata.get(key) for key in self.metadata_fields}
-        return dict(fields, id=self._id(path.name), name=path.name,
+        item = dict(fields, id=self._id(path.name), name=path.name,
                     content_type=self.media_types[path.suffix.lower()], size=info.st_size,
                     created_at=info.st_mtime,
                     file_url=self.file_prefix + quote(path.name))
+        if self.thumb_prefix:
+            item["thumb_url"] = self.thumb_prefix + quote(path.name)
+        return item
 
     def gallery(self):
         with self.lock:
@@ -217,6 +223,36 @@ class ImageLibrary:
             if not path.is_file():
                 raise FileNotFoundError("Image not found")
             return path
+
+    def thumbnail(self, name):
+        """Return a cached WebP preview (longest side thumb_size) for a gallery image.
+
+        The browser decodes this instead of the full-size original, so a large
+        gallery costs megabytes rather than gigabytes of page memory.
+        """
+        source = self.file(name)
+        folder = self.root / self.thumb_name
+        if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
+            raise FileNotFoundError("Thumbnail cache is unavailable")
+        folder.mkdir(exist_ok=True)
+        target = folder / (source.name + ".webp")
+        try:
+            if target.stat().st_mtime >= source.stat().st_mtime:
+                return target
+        except FileNotFoundError:
+            pass
+        from PIL import Image
+        with Image.open(source) as image:
+            image.thumbnail((self.thumb_size, self.thumb_size))
+            if image.mode not in ("RGB", "RGBA"):
+                image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
+            temporary = folder / (".%s.%s.tmp" % (target.name, secrets.token_hex(4)))
+            try:
+                image.save(temporary, "WEBP", quality=80, method=4)
+                os.replace(temporary, target)
+            finally:
+                temporary.unlink(missing_ok=True)
+        return target
 
     def trash_items(self):
         with self.lock:

@@ -216,3 +216,17 @@ def test_permanent_delete_refuses_restored_tokens_and_redirected_files(tmp_path)
         library.purge_trash(entry["id"])
     assert outside.read_text() == "outside data"
     assert (folder / "one.png").exists()
+
+
+def test_thumbnail_is_small_cached_webp(tmp_path):
+    from PIL import Image
+    from server.image_library import ImageLibrary
+    library = ImageLibrary(tmp_path)
+    Image.new("RGBA", (2048, 1024), (10, 20, 30, 128)).save(tmp_path / "big.png")
+    item = library.gallery()["items"][0]
+    assert item["thumb_url"] == "/api/images/thumbs/big.png"
+    thumb = library.thumbnail("big.png")
+    with Image.open(thumb) as image:
+        assert image.format == "WEBP" and image.size == (384, 192) and image.mode == "RGBA"
+    assert library.thumbnail("big.png") == thumb
+    assert [i["name"] for i in library.gallery()["items"]] == ["big.png"]

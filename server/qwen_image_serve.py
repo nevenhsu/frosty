@@ -482,3 +482,12 @@ def output_file(name: str):
     except (OSError, ValueError):
         raise HTTPException(404)
     return FileResponse(candidate, media_type=TYPES[candidate.suffix.lower()])
+
+
+@app.get("/thumbs/{name}")
+def output_thumbnail(name: str):
+    try:
+        candidate = engine.library.thumbnail(name)
+    except (OSError, ValueError):
+        raise HTTPException(404, "Image not found")
+    return FileResponse(candidate, media_type="image/webp")

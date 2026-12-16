@@ -674,14 +674,14 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:
             return self._send(502, json.dumps({"detail": "Image engine unavailable: " + str(exc)}))
 
-    def _image_file(self, name):
+    def _image_file(self, name, route="/files/"):
         engine = _image_engine()
         if not engine:
             return self._send(404, "No image engine", "text/plain")
         if not name or any(char in name for char in "/\\:\x00"):
             return self._send(404, "Image not found", "text/plain")
         try:
-            status, content_type, data = http_bytes("/files/" + quote(name, safe=""), timeout=30, base=engine["base"])
+            status, content_type, data = http_bytes(route + quote(name, safe=""), timeout=30, base=engine["base"])
             return self._send(status, data, content_type)
         except urllib.error.HTTPError as exc:
             return self._send(exc.code, exc.read(12000))
@@ -726,6 +726,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._image_proxy("GET", parsed_path.path.removeprefix("/api/images"))
         if parsed_path.path.startswith("/api/images/files/"):
             return self._image_file(unquote(parsed_path.path.removeprefix("/api/images/files/")))
+        if parsed_path.path.startswith("/api/images/thumbs/"):
+            return self._image_file(unquote(parsed_path.path.removeprefix("/api/images/thumbs/")), "/thumbs/")
         if parsed_path.path in ("/image_studio.js", "/image_studio.css", "/video_studio.js", "/video_studio.css", "/studio_theme.css"):
             kind = "text/javascript" if parsed_path.path.endswith(".js") else "text/css"
             return self._send(200, Path(__file__).with_name(parsed_path.path[1:]).read_bytes(), kind + "; charset=utf-8")
