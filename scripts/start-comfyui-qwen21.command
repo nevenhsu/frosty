@@ -54,6 +54,7 @@ mkdir -p "$(dirname "$config_path")"
   echo "  text_encoders: text_encoders"
   echo "  vae: vae"
   echo "  loras: loras"
+  echo "  upscale_models: upscale_models"
 } >"$config_path"
 
 if [[ ${FVL_NO_BROWSER:-0} != 1 ]]; then

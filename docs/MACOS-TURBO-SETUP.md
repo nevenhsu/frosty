@@ -14,8 +14,8 @@ Image 2.1 files and the Turbo LoRA in the same model directory:
 ```
 
 The LoRA is downloaded from the pinned Hugging Face revision
-`bb26a0f38e5fe6c124aaccc9187a87eed5d9ed13`, verified at 679,604,800 bytes with
-SHA-256 `bafb91d0047df3f9b8a5a850b0c967f051164314d8aad778dfa34d9c24ec345b`,
+`009a44a895ef85f7e643c80fdca9543795248867`, verified at 679,604,800 bytes with
+SHA-256 `0c98591700346f9777051d4e6fa29aa94519abec0d85b1f1f672a2a3db8c94b3`,
 and resumed through its `.part` file when interrupted. The three base files
 retain their existing filenames and checksums. Model files are not included in
 the repository.
@@ -124,6 +124,26 @@ the base files are already present, the only model download is the missing
 Turbo LoRA. Existing model files that fail size or SHA-256 verification stop the
 rerun before any replacement or network request; inspect the file and rerun
 after correcting it. A valid model symlink is verified through its target.
+
+### Upgrading from Turbo v0.2.1
+
+Setup never deletes files. After a rerun moves an install from v0.2.1 to v0.3,
+these leftovers are no longer used:
+
+- `qwen21-downloads/models/loras/Qwen-Image-2.1-viggle-turbo-v0.2.1-*.safetensors`
+  (680 MB for r128)
+- `qwen21-downloads/node-backups/`: previous Turbo node bundles
+- `start-comfyui-qwen21.command.backup.*` in the install root: previous launchers
+
+Once `./start-frosty-qwen21` renders an image, you can move them to the Trash
+from the install root (the parent of this checkout by default):
+
+```bash
+/bin/bash -c 'mkdir -p ~/.Trash/frosty-v021 && mv qwen21-downloads/models/loras/Qwen-Image-2.1-viggle-turbo-v0.2.1-* qwen21-downloads/node-backups start-comfyui-qwen21.command.backup.* ~/.Trash/frosty-v021/'
+```
+
+`mv` reports any item that does not exist and moves the rest. Keep files you
+added yourself; this list covers only what setup downloaded or backed up.
 
 Compatibility is based on the installed ComfyUI source and its actual Qwen
 Image 2.1 node preflight, including the GGUF loader and the Turbo nodes. An
