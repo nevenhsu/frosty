@@ -1,206 +1,195 @@
 <p align="center">
-  <img src="assets/frosty-studio-hero.svg" alt="Frosty Studio by Blackfrost — Qwen Image 2.1, video creation, and agent tools" width="100%">
+  <img src="frosty-vl/assets/frosty-cover.jpg" alt="Frosty Studio — local AI image studio" width="100%">
+</p>
+
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
 # Frosty Studio
 
-**Qwen Image 2.1 at the center. Video and agent workflows alongside it.**
+**Local Qwen Image 2.1 studio, video production, and MCP agent tools in one project.**
 
-Frosty brings local image creation, reference editing, video production, and MCP
-agent tools into one project. Work in a browser, connect your own assistant, or
-use the job APIs directly. The Image and VL workspaces share Frosty's charcoal,
-ice-cyan, and mint design, with controls tailored to each engine.
+Frosty Studio brings local image generation, multi-reference editing, transparent RGBA workflows, SeedVR2 upscaling, video production, and MCP agent integration into a single lightweight web app. Work in a browser on Apple Silicon or NVIDIA CUDA, connect your own AI assistant via MCP, or call the job APIs directly.
 
-**[Start here](GETTING-STARTED.md)** · **[Image setup](docs/WINDOWS-IMAGE-SETUP.md)** ·
-**[Connect an agent](MCP.md)** · **[Agent installation instructions](AGENT-INSTRUCTIONS.md)**
+**[Start here](frosty-vl/GETTING-STARTED.md)** · **[macOS Turbo setup](frosty-vl/docs/MACOS-TURBO-SETUP.md)** · **[Windows Image setup](frosty-vl/docs/WINDOWS-IMAGE-SETUP.md)** · **[Connect an agent (MCP)](frosty-vl/MCP.md)** · **[Agent runbook](AGENT-INSTRUCTIONS.md)**
 
-[Image features](IMAGE-STUDIO.md) · [Video features](VIDEO-STUDIO.md) ·
-[Video installation](docs/VIDEO-SETUP.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
+> **Coming from `frosty-vl`?** This is its new home. Move your models and ComfyUI over without downloading again: [moving guide](frosty-vl/docs/MIGRATING-FROM-FROSTY-VL.md).
+
+[Image features](frosty-vl/IMAGE-STUDIO.md) · [Video features](frosty-vl/VIDEO-STUDIO.md) · [Video setup](frosty-vl/docs/VIDEO-SETUP.md) · [Troubleshooting](frosty-vl/docs/TROUBLESHOOTING.md)
+
+---
 
 ## Choose your workspace
 
 | Component | What you get | What it needs |
 | --- | --- | --- |
-| **Frosty Image** | Qwen Image 2.1 creation, editing, compositing, RGBA, masks, official prompt enhancement and SeedVR2 Upscale ×2 | Local model files and a compatible NVIDIA/CUDA installation (a Windows RTX 4080 16 GB NF4 profile has been tested), or an Apple Silicon Mac through ComfyUI (Turbo profile tested on an M1 Pro 16 GB) |
-| **Frosty VL** | Queued video clips, Scene Lab, opening frames, engine-aware controls and a recoverable video library | A separately configured video backend; requirements depend on the model |
-| **Frosty MCP** | 12 tools that let an agent use both workspaces | Python 3.10+ and a reachable Studio; no GPU or weights on the companion machine |
+| **Frosty Image** | Redesigned v3 studio for Qwen Image 2.1: 7 explicit workflows, RGBA transparency, Inpaint, Mark up, Remove background, official prompt enhancement, SeedVR2 Upscale ×2, dedicated Gallery & Trash | Local weights + NVIDIA/CUDA (tested on Windows RTX 4080 16 GB NF4), or Apple Silicon Mac via ComfyUI (Turbo profile tested on M1 Pro 16 GB) |
+| **Frosty VL** | Queued video clips, Scene Lab (2–8 scenes), opening frames, engine-aware controls, and a recoverable video library | A separately configured video backend; hardware requirements depend on the model |
+| **Frosty MCP** | 12 tools letting any MCP-capable agent run Image and Video jobs | Python 3.10+ and a reachable Studio URL; no GPU or model weights needed on the companion machine |
 
-Install only the parts you need. The repository's `frosty-vl` name is retained for
-existing links, but it now houses the complete Studio. Model weights are supplied
-separately. Configuring two engines does not make both models fit on one GPU.
+Install only the parts you need. The repository is also the install folder: the code lives in `frosty-vl/`, and setup adds `comfyui/` and `qwen21-downloads/` next to it. Model weights are supplied separately; configuring two engines does not make both models fit on one GPU.
 
-## Frosty Image: create, edit, and compose
+---
 
-![Frosty Image workspace in the shared dark theme](assets/frosty-image-workspace.jpg)
+## Frosty Image Studio (v3 Redesign)
 
-*Current UI captured with a local interface fixture. No generated artwork or GPU
-benchmark is represented by this screenshot.*
+![Frosty Image workspace in the shared dark theme](frosty-vl/assets/frosty-image-workspace.jpg)
 
-- **One composer for creation and editing.** Start with text, or add references to
-  switch automatically into editing. Drop, paste, preview, reorder, replace, or
-  append images from your gallery.
-- **Up to ten ordered references.** Refer to “image 1” and “image 2” in your
-  direction. Mask editing reserves one slot for the mask: nine references plus
-  one mask.
-- **Official Qwen prompt enhancement.** Preview the expanded direction, edit it,
-  and apply it; or enhance automatically before rendering. Creation and editing
-  use separate optional PE checkpoints. Aspect-ratio suggestions are opt-in.
-- **Transparent PNG workflows.** Generate RGBA, edit transparent layers, or
-  extract a subject with a prompt.
-- **Local editing tools.** Paint a mask or annotate a reference. Mask mode can
-  composite the result over the resized original to preserve pixels outside
-  the selected region.
-- **Detailed generation controls.** Seven aspect ratios, 512/1K/2K presets,
-  bounded custom dimensions, steps, seed, negative prompt, guidance, reference
-  detail, context caching and one to four sequential variations.
-- **Upscale ×2 with SeedVR2** (macOS Turbo profile). Choose the Upscale ×2
-  workspace and add any image, or press Upscale ×2 on a result or gallery card.
-  No prompt is needed, one progress bar covers the run, and the result is saved
-  as a new gallery image. Sources up to 1024 × 1024; on an M1 Pro 16 GB, 512 →
-  1024 takes about 2 minutes and 1024 → 2048 about 7.5 minutes. It adds real
-  detail but does not repair broken text.
-- **A library you can recover.** Download, reuse, delete one or many images,
-  Undo, and restore from Trash with metadata retained. No permanent-purge command.
-- **Optional image DWM.** A matching, separately supplied direction bank enables
-  runtime controls. Omitted MCP strength preserves the engine's default.
+*Text to image in the v3 Studio, running locally on an Apple Silicon Mac (Qwen Image 2.1 Turbo). The preset thumbnails were generated by it.*
 
-Read the [Image guide](IMAGE-STUDIO.md) for parameters, limits, persistence and API
-examples. Start installation with the [Windows walkthrough](docs/WINDOWS-IMAGE-SETUP.md),
-or on Apple Silicon with the [macOS Turbo guide](docs/MACOS-TURBO-SETUP.md): one
-setup command downloads Qwen Image 2.1, the Viggle Turbo v0.3 LoRA and the
-SeedVR2 upscale models, each pinned and SHA-256 verified.
+The Image workspace has been redesigned around explicit workflows, accessible contrast (WCAG AA dark palette), zero-framework vanilla HTML/CSS/JS, and clear feedback on 16 GB machines.
+
+### 7 Explicit Workflows
+
+No surprise mode-switching — pick the workflow you want from the sidebar (grouped into **Create**, **Edit**, and **Enhance**). Every workflow includes a short first-run intro modal (`Don’t show this intro again`, reopenable anytime via `ⓘ`):
+
+| Group | Workflow | What it does |
+| --- | --- | --- |
+| **Create** | **Text to image** | Generate from a prompt with Quick Start presets, 7 aspect ratios, `384`/`512`/`1K`/`2K` presets, custom dimensions, steps, seed, and 1–4 sequential variations |
+| **Create** | **Transparent image** | Generate RGBA PNGs or edit transparent layers, with a `Checker \| Dark \| Light` backdrop toggle for alpha edge inspection |
+| **Edit** | **Edit & combine** | Edit one image or combine multiple ordered references (`image 1`, `image 2`, …) with drag-to-reorder handles and prompt insert chips (up to 16 slots on the ComfyUI Turbo encoder; 10 on Diffusers) |
+| **Edit** | **Inpaint** | Paint a mask with the floating brush toolbar or upload a mask, with optional pixel preservation outside the painted region |
+| **Edit** | **Mark up** | Draw circles, arrows, or freehand marks directly on a reference (`Circle` / `Arrow` / `Pen` in 3 high-contrast colors) and describe the change |
+| **Edit** | **Remove background** | Keep a named subject on a transparent PNG background, with interactive split Before/After checkerboard comparison |
+| **Enhance** | **Upscale ×2 (SeedVR2)** | Prompt-free ×2 upscaling for images up to 1 MP (`1,048,576 px`), with a live pixel meter and 1-click **Shrink to ≤ 1 MP** helper when an input is over the limit |
+
+### Key UI & Workflow Capabilities
+
+- **Guided composer with sticky CTA:** Numbered step headers, a pinned bottom action bar with `⌘ ↵` / `Ctrl ↵` shortcut, and explicit disabled states (`Still needed: prompt`, `Still needed: shrink image to ≤ 1 MP`, `Still needed: ComfyUI engine online`) so you always know what is missing.
+- **Dedicated Gallery (`/image/gallery`) & Trash view:** Full-width gallery page with multi-select, hover action bar (`Edit`, `×2`, `Trash`), slide-in Details drawer (`Reuse settings`, `Edit this`, `Inpaint`, `Upscale ×2`, `Download`, `Move to Trash`), and a recoverable Trash view showing local disk usage, saved metadata, Undo, and Restore. No permanent-purge command.
+- **Live system memory gauge & recovery UX:** Top-bar unified memory indicator (`/api/system/memory`) with high-memory warnings (`2K` High RAM notice), dynamic engine status pill (`Ready` / `Busy` / `Offline`), and actionable recovery cards (e.g., preserving your prompt/seed when offline, or 1-click **Retry at 1K** on OOM).
+- **Official Qwen prompt enhancement & optional DWM:** Preview, edit, and apply expanded prompts from optional 9B PE-T2I / PE-I2I checkpoints, or enhance automatically before rendering. Optional image DWM runtime controls appear when a matching direction bank is configured.
+- **Responsive & multilingual interface:** Collapses cleanly at `≤ 720px` (top workflow dropdown + `Controls | Canvas` switcher) and supports **English, 繁體中文, and 简体中文** via the top-right language selector.
+
+Read the [Image guide](frosty-vl/IMAGE-STUDIO.md) for full parameter limits and API examples, the [macOS Turbo guide](frosty-vl/docs/MACOS-TURBO-SETUP.md) for one-command Apple Silicon setup, or the [Windows walkthrough](frosty-vl/docs/WINDOWS-IMAGE-SETUP.md) for NVIDIA/CUDA.
+
+---
 
 ## Frosty VL: from a shot to a sequence
 
-![Frosty VL workspace with Create, Scene Lab, Jobs and Gallery](assets/frosty-video-workspace.jpg)
+![Frosty VL workspace with Create, Scene Lab, Jobs and Gallery](frosty-vl/assets/frosty-video-workspace.jpg)
 
-*Current UI with an explicitly labeled interface-preview backend. Live VL model
-inference has not been requalified for the 1.2 workflow.*
+*Interface preview with a labeled preview backend. Live VL model inference has not been requalified for the 1.2 workflow.*
 
-- **Queue clips and keep working.** Jobs show status, scene progress, errors and
-  result links. Refresh reconnects to watched jobs while Studio remains running.
-- **Shape the shot.** Use a natural-language prompt, structured JSON, or the
-  editable shot builder for camera, light, motion and sound. The shot builder is
-  a local writing aid; it does not run a separate enhancement model.
-- **Build 2–8 scenes.** Reorder, duplicate, choose durations, and assemble clips
-  into a movie with FFmpeg. Match-cut continuity uses the previous clip's last frame.
-- **Bring images into motion.** Upload an opening frame or choose a saved Frosty
-  Image output. Identity references and native audio appear only where supported.
-- **Keep useful drafts and results.** Browser drafts retain text and settings;
-  references must be reattached. Search the gallery, reuse settings, download,
-  Delete, Undo and Restore.
+- **Queue clips and keep working:** Jobs track status, scene progress, errors, and result links; refreshing reconnects to active jobs while Studio stays running.
+- **Shape the shot:** Write natural-language prompts, structured JSON, or use the local shot builder for camera, lighting, motion, and sound.
+- **Scene Lab (2–8 scenes):** Reorder, duplicate, set durations, and assemble clips into a movie with FFmpeg using match-cut continuity from the previous clip's last frame.
+- **Image-to-video continuity:** Upload an opening frame or pick a saved Frosty Image output. Identity references and native audio appear where supported by the active engine.
+- **Recoverable library:** Browser drafts keep text and settings; search the gallery, reuse settings, download, Delete, Undo, and Restore.
 
-The existing modular Qwen3-VL video adapter uses a specific compatible diffusion
-pipeline layout; an ordinary Qwen3-VL chat checkpoint is insufficient. Its bundled
-Compose topology targets two B200-class GPUs. The optional Wan 2.2 TI2V 5B adapter
-has a separate loader and capabilities. These are **not** the hardware requirements
-for Image or MCP. See [video installation](docs/VIDEO-SETUP.md).
+The existing modular Qwen3-VL video adapter requires a compatible diffusion pipeline layout (an ordinary Qwen3-VL chat checkpoint is insufficient) and its bundled Compose topology targets two B200-class GPUs. The optional Wan 2.2 TI2V 5B adapter has its own loader. These are **not** required for Frosty Image or MCP. See [video setup](frosty-vl/docs/VIDEO-SETUP.md).
 
-## Your agent can use the same Studio
+---
 
-The [MCP companion](MCP.md) translates agent tool calls into Studio jobs. It does
-not load models. Start locally over stdio, or use authenticated Streamable HTTP
-on a specific private/VPN address.
+## Frosty MCP: agent companion
+
+The [MCP companion](frosty-vl/MCP.md) exposes Studio jobs to AI assistants without loading models on the agent host. Run locally over **stdio**, or remotely via authenticated **Streamable HTTP** on a private/VPN network.
 
 | Workflow | MCP tools |
 | --- | --- |
-| Discover and generate | `frosty_status`, `frosty_generate_image`, `frosty_enhance_prompt`, `frosty_generate_video` |
-| Track and cancel | `frosty_job`, `frosty_video_jobs`, `frosty_cancel_job` |
-| Find and use media | `frosty_gallery`, `frosty_asset`, `frosty_preview_image` |
+| Discover & generate | `frosty_status`, `frosty_generate_image`, `frosty_enhance_prompt`, `frosty_generate_video` |
+| Track & cancel | `frosty_job`, `frosty_video_jobs`, `frosty_cancel_job` |
+| Browse & inspect media | `frosty_gallery`, `frosty_asset`, `frosty_preview_image` |
 | Recoverable cleanup | `frosty_trash`, `frosty_restore` |
 
-A normal agent loop is **discover → submit → poll → inspect → deliver**. A returned
-job ID means queued work, not a successful render. References can be gallery IDs,
-data URLs, or explicitly allowed local paths. Download links and native image
-previews let the agent return results to its user.
+Standard agent loop: **discover → submit → poll → inspect → deliver**. A returned job ID means queued work, not a finished render. References accept gallery IDs, data URLs, or explicitly allowed local paths.
 
-**[MCP installation and client examples](MCP.md)** ·
-**[Give these instructions to your setup agent](AGENT-INSTRUCTIONS.md)**
+**[MCP setup & client examples](frosty-vl/MCP.md)** · **[Agent installation runbook](AGENT-INSTRUCTIONS.md)**
 
-## How the pieces connect
+---
 
-![Frosty architecture: browser and agent connect to Studio, then separate image and video engines](assets/frosty-architecture.svg)
+## Architecture & routes
 
-- **Studio `:8890`** serves `/image`, `/video`, galleries and job APIs. `/` follows
-  the default in the engine configuration.
-- **Image engine `:8899`** owns image jobs, files and image Trash in the native
-  example. Video uses another port when both run together.
-- **MCP** connects to Studio, not directly to a render engine. Stdio needs no
-  listening port; optional HTTP uses `:8891/mcp` by default.
-- Each backend owns its loader and GPU needs. The video gallery requires shared
-  access to the video output directory; image files are proxied from the image engine.
+![Frosty architecture: browser and agent connect to Studio, then separate image and video engines](frosty-vl/assets/frosty-architecture.svg)
 
-Use [the combined configuration](config/engines.combined.example.json) as an
-editable example. It does not install engines, load models, allocate GPUs or
-create a network tunnel. The native example addresses are not Docker service names.
+- **Studio (`:8890`)** serves `/image`, `/image/gallery`, `/video`, `/api/engines`, `/api/system/memory`, and job APIs. `/` redirects to the default configured workspace.
+- **Image engine (`:8899`)** owns image jobs, outputs, and recoverable Trash (backed by Diffusers on Windows/CUDA, or by the ComfyUI adapter on macOS `:8188`). Video runs on its own port when combined.
+- **MCP** talks to Studio rather than directly to a render engine. Stdio uses no port; optional HTTP listens on `:8891/mcp` by default.
 
-## Setup in three decisions
+Use [the combined configuration](frosty-vl/config/engines.combined.example.json) as a starting template when running Image and Video together.
 
-1. **Choose Image, video, MCP only, or a combination.** Use the
-   [setup matrix](GETTING-STARTED.md) to select the right instructions.
-2. **Choose storage and compute.** Keep weights, output libraries, environments
-   and private configuration outside the Git checkout where practical. Image
-   enhancement adds two checkpoints and model-switching time.
-3. **Choose access.** Loopback for one machine; an existing WireGuard/private
-   network or SSH tunnel for remote use. Studio and the raw engines do not add
-   user accounts or authentication. MCP's HTTP token protects only MCP.
+---
 
-An agent can handle installation using [AGENTS.md](AGENTS.md) and the detailed
-[runbook](AGENT-INSTRUCTIONS.md). The runbook tells it to inspect your environment,
-reuse answers you already supplied, preserve existing data, and verify the actual
-browser/agent path before claiming success.
+## Quick start
 
-## What is verified, and what still depends on your machine
+### Apple Silicon Mac (Qwen Image 2.1 Turbo + SeedVR2)
 
-The 1.2 implementation passed **76 Python tests and 8 UI workflow tests**, including
-real MCP stdio/HTTP clients, authentication checks, lifecycle and Trash recovery,
-and synthetic FFmpeg scene assembly. These are software-workflow checks.
+One setup command downloads and SHA-256 verifies Qwen Image 2.1 (`Q4_K_M`), Viggle Turbo v0.3 LoRA, and SeedVR2 3B Upscale ×2:
 
-The earlier native Windows Image profile was exercised on an RTX 4080 16 GB with
-NF4, references, both official enhancers, masks and transparency. Resolution,
-reference count, memory pressure and checkpoint switching affect performance.
-On an M1 Pro 16 GB, the macOS Turbo profile rendered a
-512 × 512 v0.3 image in about 110 seconds, and SeedVR2 Upscale ×2 completed at
-512 and 1024 sources with free memory staying above 29 %; the same 512 source
-run as one prompt with the GPU VAE ran out of memory.
-There is no universal VRAM-fit or speed guarantee. Live VL generation for the new
-workflow still requires a loaded model and an installation smoke test.
+```bash
+/bin/bash frosty-vl/setup-qwen21-macos.command
+frosty-vl/start-frosty-qwen21
+```
 
-Job records and unfinished queues are in memory and do not resume after a process
-restart. Saved media, sidecars and Trash persist. This project does not currently
-provide hosted accounts, multi-user isolation, public sharing, or automatic model
-management. An agent should report those boundaries clearly.
+**Easiest: two double-clicks**, both at the top of the repo, next to `frosty-vl/`:
 
-## Documentation and development
+1. **`Frosty Setup.app`** (snowflake + green arrow) installs or repairs everything. Run it again any time: it updates `frosty-vl` (only when you have no local changes), adds anything missing, and finishes in seconds when nothing changed.
+2. **`Frosty Studio.app`** (snowflake) appears next to it once setup succeeds. It starts everything and opens the browser. Double-click it while it's running to choose **Open** or **Stop**.
+
+**To free the memory**, close the Terminal window it opened (choose **Terminate**), press Control+C in it, or double-click `Frosty Studio.app` and choose **Stop**. `frosty-vl/start-frosty-qwen21 --stop` does the same from Terminal.
+
+Or open `http://127.0.0.1:8890/image` yourself after `frosty-vl/start-frosty-qwen21`. Pass `--base` to use the non-Turbo base profile, or `--turbo --check-only` to verify an existing install. See [macOS Turbo setup](frosty-vl/docs/MACOS-TURBO-SETUP.md).
+
+### Moving from frosty-vl
+
+Already installed with the old `frosty-vl` repository? Your models (~19 GB) and ComfyUI only need to be moved. Setup finds them by folder name, so move and rename these two folders first: `ComfyUI/` becomes `frosty/comfyui/` (lowercase), and `qwen21-downloads/` moves into `frosty/`. Close Frosty's Terminal window, then paste:
+
+```bash
+cd ~/AI   # the folder that holds ComfyUI, frosty-vl and qwen21-downloads
+git clone https://github.com/nevenhsu/frosty.git frosty
+mv ComfyUI frosty/comfyui            # renamed to lowercase
+mv qwen21-downloads frosty/qwen21-downloads
+for p in .venv-comfy .venv-mcp .env outputs; do [ -e "frosty-vl/$p" ] && mv "frosty-vl/$p" "frosty/frosty-vl/$p"; done
+for d in server/data comfyui/data; do [ -d "frosty-vl/$d" ] && rsync -a --ignore-existing "frosty-vl/$d/" "frosty/frosty-vl/$d/"; done
+mv start-comfyui-qwen21.command* start-frosty-qwen21.command "Frosty Studio.app" ~/.Trash/ 2>/dev/null
+open "frosty/Frosty Setup.app"       # verifies models, reuses ComfyUI, adds Frosty Studio.app
+```
+
+Every model should show `Verified; skipping download.` Details, checks and fork remotes: [moving guide](frosty-vl/docs/MIGRATING-FROM-FROSTY-VL.md).
+
+### Windows / NVIDIA CUDA, Video, or MCP
+
+1. **Pick your path** in the [setup matrix](frosty-vl/GETTING-STARTED.md) (Image only, Video only, MCP only, or combined).
+2. **Keep weights and outputs outside Git** where practical (`FVL_MODEL_DIR`, `FVL_OUTPUT_DIR`).
+3. **Choose network scope:** Loopback for single-machine use, or WireGuard / SSH tunnel for remote access. Studio and raw engines do not include user accounts or login; MCP's HTTP bearer token protects only MCP.
+
+An AI assistant can handle installation end-to-end using [AGENTS.md](AGENTS.md) and [AGENT-INSTRUCTIONS.md](AGENT-INSTRUCTIONS.md).
+
+---
+
+## Verified behavior & hardware boundaries
+
+- **Automated checks:** The 1.2 codebase passed **76 Python tests and 8 UI workflow tests** covering MCP stdio/HTTP clients, auth checks, job lifecycle, Trash recovery, and synthetic FFmpeg scene assembly.
+- **Windows / CUDA (NF4):** Exercised on an RTX 4080 16 GB with references, official PE-T2I/PE-I2I enhancers, masks, and RGBA transparency.
+- **Apple Silicon (Turbo via ComfyUI):** Tested on an M1 Pro 16 GB — 512 × 512 v0.3 Turbo renders in ~110 s; SeedVR2 Upscale ×2 takes ~2 min (`512 → 1024`) and ~7.5 min (`1024 → 2048`). On 16 GB unified memory, `2K` generation or high reference counts can still exceed capacity.
+- **Persistence boundaries:** Active job records and queues live in memory and do not resume after a restart; saved images, metadata sidecars, and Trash persist on disk. Multi-user isolation, hosted accounts, and public sharing are out of scope.
+
+---
+
+## Documentation
 
 | Guide | Use it for |
 | --- | --- |
-| [Getting started](GETTING-STARTED.md) | Select the installation path and understand prerequisites |
-| [Windows Image setup](docs/WINDOWS-IMAGE-SETUP.md) | Clone, environment, verified model downloads, engine, Studio, first image |
-| [ComfyUI Image adapter](COMFYUI-IMAGE.md) | Use the Frosty Image interface with existing text-to-image and edit workflows |
-| [Image Studio](IMAGE-STUDIO.md) | References, enhancement, editing, controls, DWM and Image API |
-| [Video setup](docs/VIDEO-SETUP.md) | Model compatibility, separate artifacts, Docker topology and verification |
-| [Video Studio](VIDEO-STUDIO.md) | Queue, Scene Lab, gallery, persistence and video API |
-| [MCP](MCP.md) | Companion installation, client configuration, tools and network access |
-| [Agent instructions](AGENT-INSTRUCTIONS.md) | End-to-end installation and handoff for assistants |
-| [Troubleshooting](docs/TROUBLESHOOTING.md) | Common setup, model, queue and networking failures |
-| [Development](docs/DEVELOPMENT.md) | Source map, local checks, updates and contribution guidance |
-| [Visual assets](assets/README.md) | Branding, screenshot provenance and asset descriptions |
+| [Getting started](frosty-vl/GETTING-STARTED.md) | Choose an installation path and check prerequisites |
+| [macOS Turbo setup](frosty-vl/docs/MACOS-TURBO-SETUP.md) | Apple Silicon ComfyUI + Qwen Image 2.1 Turbo + SeedVR2 setup |
+| [Windows Image setup](frosty-vl/docs/WINDOWS-IMAGE-SETUP.md) | Windows/CUDA environment, verified model downloads, and first render |
+| [ComfyUI Image adapter](frosty-vl/COMFYUI-IMAGE.md) | Connect Frosty Image to ComfyUI workflows |
+| [Image Studio](frosty-vl/IMAGE-STUDIO.md) | Workflows, prompt enhancement, editing, parameters, DWM, and Image API |
+| [Video setup](frosty-vl/docs/VIDEO-SETUP.md) | Video model compatibility, Docker topology, and verification |
+| [Video Studio](frosty-vl/VIDEO-STUDIO.md) | Queue, Scene Lab, gallery, persistence, and Video API |
+| [MCP](frosty-vl/MCP.md) | Agent companion setup, client config, 12 tools, and network access |
+| [Agent instructions](AGENT-INSTRUCTIONS.md) | End-to-end installation and verification runbook for assistants |
+| [Troubleshooting](frosty-vl/docs/TROUBLESHOOTING.md) | Common setup, memory, model, queue, and network issues |
+| [Development](frosty-vl/docs/DEVELOPMENT.md) | Source map, local checks, and contribution guide |
+| [Visual assets](frosty-vl/assets/README.md) | Branding, screenshot provenance, and asset notes |
 
-The [ComfyUI integration](comfyui/README.md) remains an optional video steering
-node. It is separate from the browser Studio and is not required for Image or MCP.
+The [ComfyUI integration](frosty-vl/comfyui/README.md) remains an optional video steering node and is not required for Image or MCP.
 
-## Upstream projects and distribution
+---
 
-Frosty is a Blackfrost project built around separately supplied model runtimes.
-See the [official Qwen Image 2.1 model](https://huggingface.co/Qwen/Qwen-Image-2.1),
-[Qwen implementation](https://github.com/QwenLM/Qwen-Image-2.1),
-[official demo](https://modelscope.cn/studios/EA-Qwen-Image/Qwen-Image-2.1),
-[Diffusers](https://github.com/huggingface/diffusers), and
-[MCP Python SDK](https://py.sdk.modelcontextprotocol.io/).
+## Upstream projects & license
 
-Read [LICENSE](LICENSE), [NOTICE](NOTICE) and [LICENSE-NOTICE.md](LICENSE-NOTICE.md)
-for the repository's existing distribution terms. Model licenses remain separate.
-The public Git clone includes no base-model weights, image DWM bank, or licensed
-video direction `.npy` files. The vendored Qwen enhancer adapter has its own
-[provenance and license](server/vendor/qwen_pe/PROVENANCE.md).
+Frosty Studio is built around separately supplied model runtimes: [Qwen Image 2.1](https://huggingface.co/Qwen/Qwen-Image-2.1), [Qwen implementation](https://github.com/QwenLM/Qwen-Image-2.1), [official demo](https://modelscope.cn/studios/EA-Qwen-Image/Qwen-Image-2.1), [Diffusers](https://github.com/huggingface/diffusers), and [MCP Python SDK](https://py.sdk.modelcontextprotocol.io/).
+
+See [LICENSE](frosty-vl/LICENSE), [NOTICE](frosty-vl/NOTICE), and [LICENSE-NOTICE.md](frosty-vl/LICENSE-NOTICE.md) for distribution terms. Model licenses are separate, and no base weights, DWM banks, or licensed video direction `.npy` files are included in Git. The vendored Qwen enhancer adapter has its own [provenance and license](frosty-vl/server/vendor/qwen_pe/PROVENANCE.md).

@@ -1,0 +1,15 @@
+#!/bin/bash
+# Double-click setup for Frosty Studio. Lives at the top of the repo (first thing after a clone), next to
+# frosty-vl/. It finds setup-qwen21-macos.command beside itself or one
+# folder down and runs it in Terminal. Safe to run again: it updates frosty-vl when it can, adds missing pieces,
+# and finishes at once when everything is already in place.
+here="$(cd "$(dirname "$0")/../../.." && pwd)"
+script=""
+for candidate in "$here/setup-qwen21-macos.command" "$here/frosty-vl/setup-qwen21-macos.command" "$here"/*/setup-qwen21-macos.command; do
+  if [[ -x "$candidate" ]]; then script="$candidate"; break; fi
+done
+if [[ -z "$script" ]]; then
+  osascript -e 'display alert "Frosty Setup" message "setup-qwen21-macos.command was not found. Keep Frosty Setup.app inside frosty-vl, or in the folder that holds it."' >/dev/null
+  exit 1
+fi
+open -a Terminal "$script"

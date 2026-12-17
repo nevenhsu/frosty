@@ -1,0 +1,27 @@
+#!/bin/bash
+# Double-click launcher for Frosty Studio.
+# Setup copies this app to the repo root, next to frosty-vl/ and comfyui/. It finds start-frosty-qwen21
+# beside itself or one folder down, opens Terminal and runs it: that script starts ComfyUI + Frosty Studio.
+# Logs stay in Terminal; Control+C there (or closing the window) stops them.
+# Double-clicking while it's running asks Open or Stop.
+here="$(cd "$(dirname "$0")/../../.." && pwd)"
+script=""
+for candidate in "$here/start-frosty-qwen21" "$here/frosty-vl/start-frosty-qwen21" "$here"/*/start-frosty-qwen21 "$here/../start-frosty-qwen21"; do
+  if [[ -x "$candidate" ]]; then script="$candidate"; break; fi
+done
+if [[ -z "$script" ]]; then
+  osascript -e 'display alert "Frosty Studio" message "start-frosty-qwen21 was not found. Keep Frosty Studio.app in the folder that holds frosty-vl."' >/dev/null
+  exit 1
+fi
+# Already running: offer Open or Stop (Stop frees ComfyUI's memory, even if it was started elsewhere).
+if curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:8890/image 2>/dev/null; then
+  choice=$(osascript -e 'button returned of (display dialog "Frosty Studio is running." & return & "Stop it to free the memory it uses." with title "Frosty Studio" buttons {"Stop", "Open"} default button "Open" cancel button "Open" with icon note)' 2>/dev/null)
+  if [[ "$choice" == "Stop" ]]; then
+    message=$("$script" --stop 2>&1 | tail -1)
+    osascript -e "display notification \"$message\" with title \"Frosty Studio\"" >/dev/null 2>&1
+  else
+    open http://127.0.0.1:8890/image
+  fi
+  exit 0
+fi
+open -a Terminal "$script"

@@ -2,7 +2,7 @@
 
 This runbook is for an assistant setting up Frosty on behalf of its user. Read it
 before acting. The same rules apply whether the assistant runs locally or over SSH.
-[Project overview](README.md) · [Setup chooser](GETTING-STARTED.md) · [Repository rules](AGENTS.md)
+[Project overview](README.md) · [Setup chooser](frosty-vl/GETTING-STARTED.md) · [Repository rules](AGENTS.md)
 
 ## 1. Establish the requested installation
 
@@ -48,7 +48,7 @@ access. Do not accept a model license on the user's behalf.
 
 ### A. Qwen Image 2.1
 
-Follow [docs/WINDOWS-IMAGE-SETUP.md](docs/WINDOWS-IMAGE-SETUP.md) in order.
+Follow [docs/WINDOWS-IMAGE-SETUP.md](frosty-vl/docs/WINDOWS-IMAGE-SETUP.md) in order.
 
 - Create a dedicated Python 3.12 environment and install the documented CUDA
   wheels plus `requirements-image.txt`. Confirm CUDA before loading weights.
@@ -70,7 +70,7 @@ before changing the recipe.
 
 ### B. Video
 
-Follow [docs/VIDEO-SETUP.md](docs/VIDEO-SETUP.md).
+Follow [docs/VIDEO-SETUP.md](frosty-vl/docs/VIDEO-SETUP.md).
 
 - Confirm the complete modular diffusion pipeline, component layout, compatible
   text encoder and loader imports. Do not pass a standalone Qwen3-VL chat model.
@@ -90,7 +90,7 @@ scheduled tasks or host services is a separate choice; do not silently add them.
 
 ### C. MCP companion only
 
-Follow [MCP.md](MCP.md).
+Follow [MCP.md](frosty-vl/MCP.md).
 
 - Create `.venv-mcp`, install only `requirements-mcp.txt` and run launcher `--help`.
 - Configure the client's actual Python and launcher **absolute** paths; do not
@@ -106,7 +106,7 @@ Follow [MCP.md](MCP.md).
 
 ## 4. Connect workspaces and route access
 
-Use [GETTING-STARTED.md](GETTING-STARTED.md#combined-workspaces) for a combined
+Use [GETTING-STARTED.md](frosty-vl/GETTING-STARTED.md#combined-workspaces) for a combined
 Studio. Engine configuration is a description of already running backends, not a
 model scheduler. Reserve distinct backend ports and sufficient GPU resources.
 
@@ -157,7 +157,7 @@ Give the user a concise report with:
 - successful checks and missing/untested optional features;
 - backup/update procedure and the fact that in-memory queues do not survive restart.
 
-Use [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#updating-an-installation) for upgrades.
+Use [docs/DEVELOPMENT.md](frosty-vl/docs/DEVELOPMENT.md#updating-an-installation) for upgrades.
 Preserve galleries, Trash journals, private configuration, direction files and
 source weights. Do not run the video updater as an Image/MCP installer. Do not
 claim completion when only source files were copied or a listener appeared.

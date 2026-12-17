@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frosty Studio</title>
+<link rel="stylesheet" href="/image_studio.css">
+</head>
+<body data-page="create" data-pane="controls">
+
+<!-- Lucide icons, 1.75px stroke, inherit currentColor. -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <defs>
+  <symbol id="ic-snowflake" viewBox="0 0 24 24"><path d="M2 12h20M12 2v20m8-6-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4"/></symbol>
+  <symbol id="ic-sparkle" viewBox="0 0 24 24"><path d="M9.94 15.5a2 2 0 0 0-1.44-1.44l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0l1.58 6.13a2 2 0 0 0 1.44 1.44l6.13 1.58a.5.5 0 0 1 0 .96l-6.13 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0z"/></symbol>
+  <symbol id="ic-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83zM22 17.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65m20-5-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+  <symbol id="ic-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></symbol>
+  <symbol id="ic-brush" viewBox="0 0 24 24"><path d="m14.62 17.9-10.68-2.92M18.38 2.62a1 1 0 1 1 3 3l-4.02 4.02a.5.5 0 0 0 0 .7l.95.95a2.41 2.41 0 0 1 0 3.4l-.95.95a.5.5 0 0 1-.7 0L8.35 7.35a.5.5 0 0 1 0-.7l.95-.95a2.41 2.41 0 0 1 3.4 0l.95.95a.5.5 0 0 0 .7 0zM9 8c-1.8 2.71-3.97 3.46-6.58 3.95a.5.5 0 0 0-.3.82l7.32 8.88a1 1 0 0 0 1.18.2C12.74 20.4 16 16.8 16 15"/></symbol>
+  <symbol id="ic-pen-tool" viewBox="0 0 24 24"><path d="M15.7 21.3a1 1 0 0 1-1.4 0l-1.6-1.6a1 1 0 0 1 0-1.4l5.6-5.6a1 1 0 0 1 1.4 0l1.6 1.6a1 1 0 0 1 0 1.4zM18 13l-1.38-6.87a1 1 0 0 0-.74-.78L3.23 2.03a1 1 0 0 0-1.2 1.2l3.32 12.65a1 1 0 0 0 .78.74L13 18M2.3 2.3l7.29 7.29"/><circle cx="11" cy="11" r="2"/></symbol>
+  <symbol id="ic-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.12 8.12 12 12M20 4 8.12 15.88M14.8 14.8 20 20"/></symbol>
+  <symbol id="ic-maximize" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+  <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="ic-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4m0 4h.01"/></symbol>
+  <symbol id="ic-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="ic-sliders" viewBox="0 0 24 24"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6"/></symbol>
+  <symbol id="ic-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="ic-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4m14-7-5-5-5 5m5-5v12"/></symbol>
+  <symbol id="ic-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4m4-5 5 5 5-5m-5 5V3"/></symbol>
+  <symbol id="ic-grip" viewBox="0 0 24 24"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></symbol>
+  <symbol id="ic-trash" viewBox="0 0 24 24"><path d="M3 6h18m-2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="ic-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M5 12.86a10 10 0 0 1 5.17-2.69M19 12.86a10 10 0 0 0-2-1.52M2 8.82a15 15 0 0 1 4.18-2.64M22 8.82a15 15 0 0 0-11.29-3.76M2 2l20 20"/></symbol>
+  <symbol id="ic-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="ic-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="ic-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></symbol>
+  <symbol id="ic-eraser" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3a2.4 2.4 0 0 1 0-3.4l9.6-9.6a2.4 2.4 0 0 1 3.4 0l5.6 5.6a2.4 2.4 0 0 1 0 3.4L13 21m9 0H7M5 11l9 9"/></symbol>
+  <symbol id="ic-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></symbol>
+  <symbol id="ic-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5m-7 7 7-7 7 7"/></symbol>
+  <symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M7 7h10v10M7 17 17 7"/></symbol>
+  <symbol id="ic-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></symbol>
+  <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="ic-dice" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M16 8h.01M8 8h.01M8 16h.01M16 16h.01M12 12h.01"/></symbol>
+  <symbol id="ic-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="ic-restore" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8m0-5v5h5"/></symbol>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <a class="brand" href="/image" data-route="create" aria-label="Frosty Studio">
+    <svg class="ic brand-ic"><use href="#ic-snowflake"/></svg><span><b>Frosty</b> Studio</span>
+  </a>
+  <nav class="nav" aria-label="Pages">
+    <a href="/image" data-route="create" data-i18n="nav.create">Create</a>
+    <a href="/image/gallery" data-route="gallery"><span data-i18n="nav.gallery">Gallery</span><span class="count" id="gallery-count">0</span></a>
+  </nav>
+  <div class="topbar-right">
+    <!-- One compact status pill: state │ memory. The model name lives in the tooltip (and for screen readers). -->
+    <div class="engine" id="engine" data-state="busy" role="status">
+      <i class="dot"></i><span class="sr-only engine-model" id="engine-model">Qwen Image</span><b id="engine-state" data-i18n="status.connecting">Connecting</b>
+      <span class="memory" id="memory" hidden>
+        <span class="sr-only" data-i18n="status.memory">Memory</span>
+        <span class="meter" aria-hidden="true"><i id="memory-fill"></i></span>
+        <span class="memory-text" id="memory-text"></span>
+      </span>
+    </div>
+    <div class="lang-menu" id="lang-menu">
+      <button type="button" class="lang-trigger" id="lang-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="lang-list" aria-label="Language · 語言 · 语言">
+        <span id="lang-current">EN</span><svg class="ic"><use href="#ic-chevron"/></svg>
+      </button>
+      <div class="lang-list" id="lang-list" role="menu" aria-labelledby="lang-trigger" hidden>
+        <button type="button" role="menuitemradio" data-lang="en" lang="en" aria-checked="true"><span>English</span><svg class="ic"><use href="#ic-check"/></svg></button>
+        <button type="button" role="menuitemradio" data-lang="zh-Hant" lang="zh-Hant" aria-checked="false"><span>繁體中文</span><svg class="ic"><use href="#ic-check"/></svg></button>
+        <button type="button" role="menuitemradio" data-lang="zh-Hans" lang="zh-Hans" aria-checked="false"><span>简体中文</span><svg class="ic"><use href="#ic-check"/></svg></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============ CREATE ============ -->
+<div class="create" id="page-create">
+  <aside class="workflows" aria-label="Workflows">
+    <h2 class="rail-title" data-i18n="wf.heading">Workflows</h2>
+    <div id="workflow-list"></div>
+  </aside>
+
+  <div class="mobile-bar">
+    <label class="select-wrap"><span class="sr-only" data-i18n="wf.heading">Workflows</span><select id="workflow-select"></select></label>
+    <button type="button" class="icon-btn" id="intro-open-mobile" data-i18n-title="intro.reopen" title="Show intro"><svg class="ic"><use href="#ic-info"/></svg></button>
+    <div class="segmented" role="tablist">
+      <button type="button" role="tab" data-pane-tab="controls" aria-selected="true"><svg class="ic"><use href="#ic-sliders"/></svg><span data-i18n="pane.controls">Controls</span></button>
+      <button type="button" role="tab" data-pane-tab="canvas" aria-selected="false"><svg class="ic"><use href="#ic-image"/></svg><span data-i18n="pane.canvas">Canvas</span></button>
+    </div>
+  </div>
+
+  <section class="settings" aria-labelledby="wf-title">
+    <div class="settings-head">
+      <h1 id="wf-title">Text to image</h1>
+      <button type="button" class="icon-btn" id="intro-open" data-i18n-title="intro.reopen" title="Show intro"><svg class="ic"><use href="#ic-info"/></svg></button>
+    </div>
+
+    <div class="settings-scroll" id="settings-scroll">
+      <div class="settings-body">
+        <div class="notice notice-warn notice-action" id="memory-notice" hidden>
+          <svg class="ic"><use href="#ic-alert"/></svg>
+          <div><b id="memory-notice-title"></b><p data-i18n="mem.notice_body">2K may fail on this Mac. Closing other apps also helps.</p>
+            <button type="button" class="btn btn-sm btn-warn" id="use-1k" data-i18n="mem.use_1k">Switch to 1K</button></div>
+        </div>
+
+        <!-- Source image(s) -->
+        <section class="step" data-step="source">
+          <div class="step-head"><span class="step-badge"></span><h3 id="source-title"></h3><span class="step-note" id="source-note"></span></div>
+          <label class="dropzone" id="dropzone" for="file-input">
+            <svg class="ic"><use href="#ic-upload"/></svg>
+            <span id="dropzone-label"></span>
+            <small data-i18n="source.formats">PNG, JPEG or WebP</small>
+          </label>
+          <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp" multiple hidden>
+          <ol class="slots" id="slots"></ol>
+          <div class="row-actions" id="source-actions">
+            <button type="button" class="btn btn-sm" id="add-images"><svg class="ic"><use href="#ic-plus"/></svg><span data-i18n="source.add">Add images</span></button>
+            <button type="button" class="btn btn-sm" id="add-from-gallery" data-i18n="source.from_gallery">From Gallery</button>
+          </div>
+          <div class="pixels" id="pixels" hidden>
+            <div class="pixels-row"><span data-i18n="up.pixels">Pixels</span><b id="pixels-text"></b></div>
+            <div class="pixels-bar"><i id="pixels-fill"></i></div>
+          </div>
+          <div class="notice notice-warn notice-action" id="over-limit" hidden>
+            <svg class="ic"><use href="#ic-alert"/></svg>
+            <div>
+              <b data-i18n="up.over_title">Image is over the 1 MP limit</b>
+              <p id="over-limit-text"></p>
+              <button type="button" class="btn btn-sm btn-warn" id="shrink"></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Paint / mark -->
+        <section class="step" data-step="paint">
+          <div class="step-head"><span class="step-badge"></span><h3 id="paint-title"></h3><span class="step-note" id="paint-note"></span></div>
+          <p class="muted-line" id="paint-empty" data-i18n="paint.add_image_first">Add an image first.</p>
+          <div id="paint-controls">
+            <div class="chips" id="tool-chips"></div>
+            <div class="chips swatches" id="color-chips" hidden></div>
+            <div class="slot mask-slot" id="mask-summary">
+              <canvas class="mask-thumb" id="mask-thumb" aria-hidden="true"></canvas>
+              <div class="slot-text"><b id="mask-status"></b><span id="mask-tip"></span></div>
+              <button type="button" class="btn btn-sm" id="mask-upload" data-i18n="paint.upload_mask">Upload mask</button>
+            </div>
+            <p class="form-error step-error" id="mask-error" role="alert" hidden></p>
+          </div>
+          <input type="file" id="mask-input" accept="image/png,image/jpeg,image/webp" hidden>
+        </section>
+
+        <!-- Prompt -->
+        <section class="step" data-step="prompt">
+          <div class="step-head"><span class="step-badge"></span><h3 data-i18n="step.prompt">Prompt</h3><span class="step-note" id="prompt-note"></span></div>
+          <textarea id="prompt" rows="4"></textarea>
+          <div class="chips insert-chips" id="insert-chips"></div>
+          <div class="enhance-row" id="enhance-row">
+            <button type="button" class="btn btn-sm" id="enhance"><svg class="ic"><use href="#ic-sparkle"/></svg><span data-i18n="enhance.button">Enhance prompt</span></button>
+            <label class="toggle"><input type="checkbox" id="auto-enhance"><span class="switch"></span><span data-i18n="enhance.auto">Enhance before render</span></label>
+          </div>
+          <div class="enhance-preview" id="enhance-preview" hidden>
+            <label for="enhanced-prompt" class="field-label" data-i18n="enhance.preview">Enhanced prompt</label>
+            <textarea id="enhanced-prompt" rows="6"></textarea>
+            <label class="check" id="enhance-ratio-row" hidden><input type="checkbox" id="enhance-ratio"><span id="enhance-ratio-label"></span></label>
+            <div class="row-actions">
+              <button type="button" class="btn btn-ice" id="use-enhanced" data-i18n="enhance.use">Use this prompt</button>
+              <button type="button" class="btn" id="discard-enhanced" data-i18n="enhance.discard">Discard</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Remove background: subject -->
+        <section class="step" data-step="subject">
+          <div class="step-head"><span class="step-badge"></span><h3 data-i18n="step.subject">Subject to keep</h3><span class="step-note" id="subject-note"></span></div>
+          <input type="text" id="subject" autocomplete="off">
+        </section>
+
+        <!-- Inpaint: extra references -->
+        <section class="step" data-step="extra">
+          <div class="step-head"><span class="step-badge"></span><h3 data-i18n="step.extra">Extra references</h3><span class="step-note" id="extra-note"></span></div>
+          <ol class="slots" id="extra-slots"></ol>
+          <button type="button" class="dropzone dropzone-sm" id="add-extra"><span data-i18n="extra.add">+ Add reference images</span><small data-i18n="extra.hint">Call them “image 2”, “image 3” in the prompt</small></button>
+        </section>
+
+        <!-- Size -->
+        <section class="step" data-step="size">
+          <div class="step-head"><span class="step-badge"></span><h3 data-i18n="step.size">Size</h3><span class="step-note" id="size-note"></span><label class="check size-custom" id="custom-size-row"><input type="checkbox" id="custom-size"><span data-i18n="size.custom">Custom</span></label></div>
+          <div class="size-presets" id="size-presets">
+            <span class="field-label" id="ratio-label" data-i18n="size.ratio">Aspect ratio</span>
+            <div class="chips ratio-chips" id="ratio-chips" role="radiogroup" aria-labelledby="ratio-label"></div>
+            <div class="size-cards" id="size-cards" role="radiogroup" data-i18n-aria="step.size"></div>
+          </div>
+          <div class="size-locked" id="size-locked" hidden><b id="size-locked-value"></b><span data-i18n="size.locked">Set by image 1's shape</span></div>
+          <div class="custom-size" id="custom-size-fields" hidden>
+            <label><span data-i18n="size.width">Width</span><input type="number" id="custom-width" min="16" step="1" value="1024"></label>
+            <span class="times">×</span>
+            <label><span data-i18n="size.height">Height</span><input type="number" id="custom-height" min="16" step="1" value="1024"></label>
+          </div>
+        </section>
+
+        <!-- Upscale: output -->
+        <section class="step" data-step="output">
+          <div class="step-head"><span class="step-badge"></span><h3 data-i18n="step.output">Output</h3><span class="step-note" data-i18n="up.fixed">Fixed ×2</span></div>
+          <div class="chips scale-chips" id="upscale-scales" role="radiogroup" data-i18n-aria="step.output" hidden></div>
+          <dl class="spec" id="upscale-spec"></dl>
+        </section>
+
+        <!-- Advanced -->
+        <details class="step advanced" data-step="advanced" id="advanced">
+          <summary><span class="step-badge"></span><h3 data-i18n="step.advanced">Advanced</h3><span class="step-note" id="advanced-note"></span><svg class="ic chev"><use href="#ic-chevron"/></svg></summary>
+          <div class="advanced-body">
+            <label class="toggle" id="preserve-row"><input type="checkbox" id="preserve" checked><span class="switch"></span><span data-i18n="paint.keep_outside">Keep pixels outside the painted area</span></label>
+            <div class="grid-2">
+              <label class="field"><span class="field-label" data-i18n="adv.steps">Steps</span>
+                <span class="stepper"><input type="number" id="steps" min="1" step="1" value="6"><button type="button" data-step-for="steps" data-delta="-1" aria-label="−">−</button><button type="button" data-step-for="steps" data-delta="1" aria-label="+">+</button></span></label>
+              <label class="field"><span class="field-label" data-i18n="adv.images">Images</span>
+                <span class="stepper"><input type="number" id="count" min="1" max="4" step="1" value="1"><button type="button" data-step-for="count" data-delta="-1" aria-label="−">−</button><button type="button" data-step-for="count" data-delta="1" aria-label="+">+</button></span></label>
+            </div>
+            <label class="field"><span class="field-label" data-i18n="adv.seed">Seed</span><span class="seed-input"><button type="button" id="seed-random" data-i18n-title="adv.seed_random" data-i18n-aria="adv.seed_random" title="Random number" aria-label="Random number"><svg class="ic"><use href="#ic-dice"/></svg></button><input type="text" id="seed" inputmode="numeric" pattern="[0-9]*" maxlength="16" autocomplete="off" spellcheck="false"></span></label>
+            <label class="field" id="ref-detail-field"><span class="field-label" data-i18n="adv.ref_detail">Reference detail</span>
+              <select id="reference-detail"><option value="256">256</option><option value="512" selected>512</option><option value="1024">1024</option></select></label>
+            <p class="notice notice-info" id="locked-notice" hidden><svg class="ic"><use href="#ic-info"/></svg><span id="locked-text"></span></p>
+            <details class="more" id="more-options">
+              <summary data-i18n="adv.more">More options</summary>
+              <label class="check" id="auto-ratio-row"><input type="checkbox" id="auto-ratio"><span data-i18n="enhance.auto_ratio">Let the enhancer pick the shape</span></label>
+              <label class="field" id="negative-field" hidden><span class="field-label" data-i18n="adv.negative">Avoid</span><textarea id="negative" rows="2"></textarea></label>
+              <label class="field" id="guidance-field" hidden><span class="field-label" data-i18n="adv.guidance">Guidance</span><input type="number" id="guidance" step="0.5" value="1"></label>
+              <label class="field" id="dwm-field" hidden><span class="field-label">Blackfrost DWM <em data-i18n="adv.experimental">Experimental</em></span>
+                <select id="dwm-scale"><option value="0">0</option><option value="0.25">0.25</option><option value="0.5">0.5</option><option value="0.75">0.75</option><option value="1">1.0</option><option value="1.5">1.5</option><option value="2">2.0</option></select></label>
+              <label class="check" id="kv-row" hidden><input type="checkbox" id="kv-cache" checked><span data-i18n="adv.kv">Reuse reference context between steps</span></label>
+            </details>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <footer class="settings-foot">
+      <button type="button" class="cta" id="generate" data-state="needed">
+        <i class="cta-dot" aria-hidden="true"></i><span class="cta-label" id="cta-label"></span><span class="cta-side" id="cta-side"><kbd>⌘ ↵</kbd></span>
+      </button>
+      <p class="run-summary" id="run-summary" aria-live="polite"></p>
+      <p class="form-error" id="form-error" role="alert"></p>
+    </footer>
+  </section>
+
+  <main class="canvas" id="canvas" aria-label="Canvas">
+    <div class="canvas-inner" id="canvas-inner">
+
+      <!-- Engine offline -->
+      <section class="recovery recovery-danger" id="offline-card" hidden>
+        <span class="recovery-ic"><svg class="ic"><use href="#ic-wifi-off"/></svg></span>
+        <div class="recovery-body">
+          <h2 data-i18n="offline.title">Image engine offline</h2>
+          <p data-i18n="offline.body">Start the local engine to continue. Your prompt is safe.</p>
+          <div class="row-actions">
+            <button type="button" class="btn btn-mint" id="reconnect" data-i18n="offline.reconnect">Reconnect now</button>
+            <button type="button" class="btn" data-details-for="offline-details" data-i18n="common.view_details">View details</button>
+          </div>
+          <pre class="tech" id="offline-details" hidden></pre>
+          <p class="muted-line" id="offline-retry"></p>
+        </div>
+      </section>
+
+      <!-- Render failed (OOM or other) -->
+      <section class="recovery recovery-warn" id="error-card" hidden>
+        <span class="recovery-ic"><svg class="ic"><use href="#ic-alert"/></svg></span>
+        <div class="recovery-body">
+          <h2 id="error-title"></h2>
+          <p id="error-body"></p>
+          <div class="row-actions">
+            <button type="button" class="btn btn-ice" id="retry-smaller" hidden></button>
+            <button type="button" class="btn" id="retry" data-i18n="error.retry">Try again</button>
+            <button type="button" class="btn btn-ghost" data-details-for="error-details" data-i18n="common.view_details">View details</button>
+          </div>
+          <pre class="tech" id="error-details" hidden></pre>
+          <p class="muted-line" id="error-foot"></p>
+        </div>
+      </section>
+
+      <!-- Rendering -->
+      <section class="progress-card" id="status-panel" hidden aria-live="polite">
+        <div class="progress-head">
+          <b id="job-title"></b>
+          <span class="elapsed" id="elapsed"></span>
+          <button type="button" class="btn btn-sm" id="cancel" data-i18n="common.cancel">Cancel</button>
+        </div>
+        <div class="progress-row">
+          <progress id="progress" max="1" value="0"></progress>
+          <div class="progress-track" aria-hidden="true"><i id="progress-fill"></i></div>
+          <span class="percent" id="progress-percent"></span>
+        </div>
+        <p class="progress-detail" id="progress-detail"></p>
+      </section>
+
+      <!-- Inpaint / Mark up editor -->
+      <section class="editor" id="editor" hidden>
+        <div class="toolbar" id="toolbar">
+          <div class="tool-group" id="toolbar-tools"></div>
+          <span class="tool-sep"></span>
+          <label class="tool-size"><span data-i18n="paint.size">Size</span><input type="range" id="brush-size" min="4" max="120" value="30"><b id="brush-size-value">30</b></label>
+          <span class="tool-sep"></span>
+          <button type="button" class="tool" id="undo" title="⌘Z / Ctrl+Z" aria-keyshortcuts="Meta+Z Control+Z"><svg class="ic"><use href="#ic-undo"/></svg><span data-i18n="paint.undo">Undo</span></button>
+          <button type="button" class="tool" id="clear-paint" data-i18n="paint.clear">Clear</button>
+        </div>
+        <div class="surface checker" id="surface"><img id="editor-image" alt=""><canvas id="paint"></canvas><i class="brush-cursor" id="brush-cursor" aria-hidden="true" hidden></i></div>
+        <p class="caption-pill" id="editor-caption"></p>
+      </section>
+
+      <!-- Upscale preview -->
+      <section class="upscale-view" id="upscale-view" hidden>
+        <!-- The frame is the output; the source sits in its corner at true relative size. -->
+        <div class="up-figure" id="up-output-box">
+          <p class="up-out-label"><b id="up-output-size"></b><span class="up-arrow" id="up-scale"></span></p>
+          <div class="up-stage">
+            <figure class="up-source"><img id="up-source-img" alt=""><figcaption id="up-source-size"></figcaption></figure>
+          </div>
+        </div>
+        <p class="up-foot"><span id="up-source-note"></span><span data-i18n="up.saved_note">Saved as a new image in Gallery</span></p>
+      </section>
+
+      <!-- Source preview (edit, remove background, transparent with source) -->
+      <section class="source-view" id="source-view" hidden></section>
+
+      <!-- Image workflows with no image yet -->
+      <label class="canvas-drop" id="canvas-drop" for="file-input" hidden>
+        <svg class="ic"><use href="#ic-upload"/></svg>
+        <b id="canvas-drop-title"></b>
+        <span data-i18n="drop.hint">Drop, paste, or choose a file</span>
+      </label>
+
+      <!-- Text workflows before the first render -->
+      <section class="quick-start" id="quick-start" hidden>
+        <h2 data-i18n="qs.title">Start with a preset, or write a prompt</h2>
+        <div class="presets" id="presets"></div>
+        <p class="quick-foot"><kbd>⌘ ↵</kbd> <span data-i18n="qs.shortcut">to generate</span> · <span data-i18n="qs.local">Runs on this Mac. Saved to Gallery.</span></p>
+      </section>
+
+      <section class="results" id="results"></section>
+    </div>
+  </main>
+</div>
+
+<!-- ============ GALLERY ============ -->
+<div class="gallery" id="page-gallery" hidden>
+  <aside class="g-rail">
+    <label class="search"><svg class="ic"><use href="#ic-search"/></svg><input type="search" id="g-search" data-i18n-placeholder="g.search" placeholder="Search prompts…"></label>
+    <h2 class="rail-title" data-i18n="g.workflow">Workflow</h2>
+    <div class="g-filters" id="g-filters"></div>
+    <hr>
+    <button type="button" class="g-filter" id="g-trash-tab"><svg class="ic"><use href="#ic-trash"/></svg><span data-i18n="g.trash">Trash</span><span class="n" id="trash-count">0</span></button>
+    <h2 class="rail-title" data-i18n="g.sort">Sort</h2>
+    <label class="select-wrap"><select id="g-sort"><option value="new" data-i18n="g.newest">Newest first</option><option value="old" data-i18n="g.oldest">Oldest first</option></select></label>
+  </aside>
+
+  <main class="g-main">
+    <div class="g-head">
+      <div><h1 id="g-title"></h1><p class="g-sub" id="g-sub"></p></div>
+      <div class="row-actions" id="g-head-actions">
+        <button type="button" class="btn btn-ghost" id="g-select-all" data-i18n="g.select_all" hidden>Select all</button>
+        <button type="button" class="btn btn-ice" id="g-select-toggle" data-i18n="g.select">Select</button>
+      </div>
+      <div class="row-actions" id="g-trash-actions" hidden>
+        <button type="button" class="btn" id="restore-all" data-i18n="g.restore_all">Restore all</button>
+        <button type="button" class="btn btn-danger" id="empty-trash" data-i18n="g.empty_trash">Empty Trash</button>
+      </div>
+    </div>
+    <p class="notice notice-info" id="trash-note" hidden><svg class="ic"><use href="#ic-info"/></svg><span data-i18n="g.trash_note">Images in Trash still use disk space on this Mac.</span></p>
+    <p class="form-error" id="gallery-error" role="alert"></p>
+    <div class="g-grid" id="g-grid" role="list"></div>
+    <div class="g-selbar" id="g-selbar" hidden>
+      <b id="sel-count"></b>
+      <span class="g-selbar-sep" aria-hidden="true"></span>
+      <button type="button" class="btn btn-sm btn-mint" id="sel-add"><svg class="ic"><use href="#ic-plus"/></svg><span data-i18n="g.add_refs">Add as references</span></button>
+      <button type="button" class="btn btn-sm btn-mint" id="sel-restore" hidden><svg class="ic"><use href="#ic-restore"/></svg><span data-i18n="g.restore">Restore</span></button>
+      <button type="button" class="btn btn-sm" id="sel-download" data-i18n-title="common.download"><svg class="ic"><use href="#ic-download"/></svg><span data-i18n="common.download">Download</span></button>
+      <button type="button" class="btn btn-sm btn-danger" id="sel-trash" data-i18n-title="g.move_trash"><svg class="ic"><use href="#ic-trash"/></svg><span data-i18n="g.move_trash">Move to Trash</span></button>
+      <button type="button" class="btn btn-sm btn-danger" id="sel-purge" data-i18n-title="g.delete_forever" hidden><svg class="ic"><use href="#ic-trash"/></svg><span data-i18n="g.delete_forever">Delete forever</span></button>
+      <button type="button" class="icon-btn" id="sel-clear" data-i18n-title="g.clear" title="Clear" aria-label="Clear"><svg class="ic"><use href="#ic-x"/></svg></button>
+    </div>
+  </main>
+
+  <aside class="g-details" id="g-details" aria-labelledby="d-title" hidden>
+    <div class="d-head"><h2 id="d-title" data-i18n="g.details">Details</h2><button type="button" class="icon-btn" id="d-close" data-i18n-title="common.close" title="Close"><svg class="ic"><use href="#ic-x"/></svg></button></div>
+    <div class="d-image checker"><img id="d-image" alt="" decoding="async"></div>
+    <p class="d-prompt" id="d-prompt"></p>
+    <dl class="spec" id="d-spec"></dl>
+    <div class="d-actions">
+      <!-- Filled by renderDetails(): Reuse settings / Edit this, or Restore / Delete forever in Trash. -->
+    </div>
+    <div class="d-actions d-actions-2">
+      <button type="button" class="btn" id="d-inpaint"><svg class="ic"><use href="#ic-brush"/></svg><span data-i18n="wf.inpaint.title">Inpaint</span></button>
+      <button type="button" class="btn" id="d-upscale"><svg class="ic"><use href="#ic-maximize"/></svg><span data-i18n="wf.upscale.title">Upscale</span></button>
+      <a class="btn" id="d-download" download><svg class="ic"><use href="#ic-download"/></svg><span data-i18n="common.download">Download</span></a>
+      <button type="button" class="btn btn-danger" id="d-trash"><svg class="ic"><use href="#ic-trash"/></svg><span data-i18n="g.move_trash">Move to Trash</span></button>
+    </div>
+  </aside>
+</div>
+
+<!-- Workflow intro -->
+<div class="scrim" id="intro" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+    <div class="modal-head">
+      <div><h2 id="intro-title"></h2><p id="intro-lede"></p></div>
+      <button type="button" class="icon-btn" id="intro-close" data-i18n-title="common.close" title="Close"><svg class="ic"><use href="#ic-x"/></svg></button>
+    </div>
+    <div class="intro-demo" id="intro-demo"></div>
+    <div class="intro-specs">
+      <div><h3 data-i18n="intro.needs">What you need</h3><ul class="intro-needs" id="intro-needs"></ul></div>
+      <div><h3 data-i18n="intro.model_label">Model</h3><p class="intro-model-name" id="intro-model-title"></p><ul class="intro-facts" id="intro-model"></ul></div>
+    </div>
+    <div class="modal-foot">
+      <label class="check"><input type="checkbox" id="intro-dont-show"><span data-i18n="intro.dont_show">Don’t show this intro again</span></label>
+      <button type="button" class="btn btn-mint btn-lg" id="intro-start"></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden>
+  <svg class="ic toast-ic"><use href="#ic-check"/></svg>
+  <span id="toast-message"></span>
+  <button type="button" class="btn btn-sm btn-ice" id="toast-action" hidden></button>
+  <button type="button" class="icon-btn" id="toast-close" data-i18n-title="common.close" title="Close"><svg class="ic"><use href="#ic-x"/></svg></button>
+</div>
+
+<div class="scrim" id="confirm" hidden>
+  <div class="modal modal-confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+    <div class="confirm-icon"><svg class="ic"><use href="#ic-trash"/></svg></div>
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-body"></p>
+    <div class="confirm-actions">
+      <button type="button" class="btn" id="confirm-cancel" data-i18n="common.cancel">Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirm-ok"></button>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="preview" hidden>
+  <div class="modal modal-preview" role="dialog" aria-modal="true" aria-labelledby="preview-caption">
+    <button type="button" class="icon-btn" id="preview-close" data-i18n-title="common.close" title="Close"><svg class="ic"><use href="#ic-x"/></svg></button>
+    <img id="preview-image" class="checker" alt="">
+    <p id="preview-caption"></p>
+  </div>
+</div>
+
+<script src="/ui_select.js"></script>
+<script src="/ui_tooltip.js"></script>
+<script src="/image_studio_i18n.js"></script>
+<script src="/image_studio.js"></script>
+</body>
+</html>

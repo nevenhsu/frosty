@@ -1,0 +1,66 @@
+/* Frosty Tokens v3 — shared by every Studio workspace (Figma collection "Frosty Tokens v3").
+   Contrast ratios are measured against --bg-card (#18222A). */
+:root{
+  color-scheme:dark;
+
+  --bg-page:#0B1014;
+  --bg-panel:#10171D;
+  --bg-subpanel:#151E25;
+  --bg-card:#18222A;
+  --bg-input:#0C1318;
+  --bg-disabled:#1D2933;
+
+  --border-default:#24323C;
+  --border-strong:#364A59;
+  --border-disabled:#3D5161;
+
+  --text-primary:#EDF3F7;   /* 12.8:1 */
+  --text-secondary:#BDCCD6; /*  8.4:1 */
+  --text-muted:#8FA5B5;     /*  5.3:1 */
+  --text-label:#95ABB9;     /*  5.7:1 */
+  --text-disabled:#C6D5E0;  /* "Still needed" CTA text on --bg-disabled, 8:1 */
+
+  --accent-ice:#8FD3E8;
+  --accent-ice-bg:#132E38;
+  --accent-ice-border:#3F7687;
+
+  --accent-mint:#9EF2BA;
+  --accent-mint-hover:#B7F7CB;
+  --accent-mint-text:#0D2618; /* 11.5:1 on mint */
+
+  --status-warn:#F5CA73;
+  --status-warn-bg:#2B2312;
+  --status-warn-border:#5C4A22;
+
+  --status-danger:#FFA399;
+  --status-danger-bg:#331B1A;
+  --status-danger-border:#693430;
+
+  --scrim:rgba(6,10,13,.72);
+  --font:'Inter','PingFang TC','Noto Sans TC',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --ease-out:cubic-bezier(.2,.8,.2,1);
+  --radius-control:8px;
+  --radius-card:10px;
+  --radius-canvas:14px;
+  --radius-modal:16px;
+
+  /* Legacy names kept for Video Studio. */
+  --bg:#0c1014;
+  --panel:#11171d;
+  --line:#26313a;
+  --text:#e7eef3;
+  --muted:#8b9ba8;
+  --ice:#9de6ed;
+  --accent:#b9f3c6;
+  --header:#0f151b;
+  --input:#0d141a;
+  --button:#172029;
+  --button-text:#c8d6df;
+  --selected:#22363c;
+  --selected-line:#67939b;
+  --danger:#ffb7ab;
+}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text);font-size:17px;font-weight:760;letter-spacing:2px}
+.brand-mark{font-size:32px;color:var(--ice)}
+.brand small{font-size:10px;display:block;letter-spacing:2.4px;font-weight:500;color:var(--muted)}
+@media(max-width:720px){.brand{font-size:14px}.brand-mark{font-size:27px}}

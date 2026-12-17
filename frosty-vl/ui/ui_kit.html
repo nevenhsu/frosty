@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>UI kit · Frosty Studio (dev)</title>
+<link rel="stylesheet" href="/image_studio.css">
+<!-- Hidden dev page: every control in every state, on the real stylesheet. Not linked from the app. -->
+<style>
+  body{overflow:auto;padding:28px 32px 80px}
+  .kit-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+  .kit-head h1{font-size:20px;margin:0}
+  .kit-head p,.kit-note{color:var(--text-muted);font-size:12px;margin:0}
+  .kit section{margin-top:26px;padding:18px 20px;border:1px solid var(--border-default);border-radius:12px;background:var(--bg-panel)}
+  .kit-tip-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+  .kit h2{font-size:13px;font-weight:600;margin:0 0 12px;color:var(--text-secondary);letter-spacing:.02em;text-transform:uppercase}
+  .kit-grid{display:grid;grid-template-columns:120px repeat(4,max-content);gap:10px 16px;align-items:center}
+  .kit-grid>.lbl{color:var(--text-muted);font-size:12px}
+  .kit-grid>.col{color:var(--text-label);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  .kit-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .kit-col{display:flex;flex-direction:column;gap:10px;max-width:360px}
+  .kit-panel{width:340px}
+  .kit .slot img,.kit .kit-thumb{width:40px;height:40px;border-radius:6px;background:linear-gradient(135deg,#24505E,#E09A55);flex:none}
+</style>
+</head>
+<body class="kit">
+<div id="sprite" hidden></div>
+<header class="kit-head"><h1>UI kit</h1><p>Hover, press and Tab through every control. All styles come from image_studio.css.</p></header>
+
+<section>
+  <h2>Buttons</h2>
+  <div class="kit-grid" id="kit-buttons"></div>
+  <p class="kit-note" style="margin-top:12px">Columns: normal · small · disabled · aria-disabled (still focusable, shows not-allowed).</p>
+</section>
+
+<section>
+  <h2>Tooltip</h2>
+  <div class="kit-tip-row">
+    <button class="icon-btn" title="Close"><svg class="ic"><use href="#ic-x"/></svg></button>
+    <button class="btn btn-sm" title="Any element with a title gets the themed tooltip">Hover me</button>
+    <span class="engine" data-state="ready" title="Qwen Image 2.1 · Viggle Turbo v0.3 r128&#10;Ready · Memory 9.3 / 16 GB"><i class="dot"></i><b>Ready</b><span class="memory"><span class="meter"><i style="width:58%"></i></span><span class="memory-text">9.3 / 16 GB</span></span></span>
+  </div>
+  <p class="kit-note" style="margin-top:12px">Hover (350 ms) or Tab to an element with a <code>title</code>. Line breaks (&amp;#10;) start a new line.</p>
+</section>
+
+<section>
+  <h2>Choices</h2>
+  <div class="kit-col">
+    <div class="chips" role="radiogroup">
+      <button class="chip" role="radio" aria-checked="false">Off</button>
+      <button class="chip" role="radio" aria-checked="true">On</button>
+      <button class="chip warn" role="radio" aria-checked="true">Warn on</button>
+      <button class="chip" role="radio" aria-checked="false" disabled>Disabled</button>
+      <button class="chip" aria-pressed="true">Pressed</button>
+    </div>
+    <div class="size-cards" style="width:340px">
+      <button class="size-card" role="radio" aria-checked="false"><b>512</b><span>Fast</span></button>
+      <button class="size-card" role="radio" aria-checked="true"><b>1K</b><span>On</span></button>
+      <button class="size-card warn" role="radio" aria-checked="true"><b>2K</b><span>High RAM</span></button>
+      <button class="size-card" role="radio" aria-checked="false" disabled><b>384</b><span>Disabled</span></button>
+    </div>
+    <div class="kit-row">
+      <div class="tool-group">
+        <button class="tool" aria-pressed="false"><svg class="ic"><use href="#ic-brush"/></svg><span>Brush</span></button>
+        <button class="tool" aria-pressed="true"><svg class="ic"><use href="#ic-circle"/></svg><span>Circle</span></button>
+        <button class="tool" aria-pressed="false" disabled><svg class="ic"><use href="#ic-eraser"/></svg><span>Disabled</span></button>
+      </div>
+      <button class="swatch" style="background:#FF6B5E" aria-pressed="true" aria-label="Coral"></button>
+      <button class="swatch" style="background:#FFC94D" aria-pressed="false" aria-label="Amber"></button>
+      <button class="swatch" style="background:#5CC8F0" aria-pressed="false" aria-label="Ice"></button>
+      <button class="icon-btn" aria-label="Remove"><svg class="ic"><use href="#ic-x"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Navigation</h2>
+  <div class="kit-row" style="align-items:flex-start">
+    <div class="kit-panel">
+      <button class="wf" aria-current="false"><svg class="ic"><use href="#ic-sparkle"/></svg><span class="wf-name">Text to image</span><span class="wf-pill">Prompt</span><span class="wf-desc">A new image from words</span><span class="wf-needs">Needs: prompt</span></button>
+      <button class="wf" aria-current="true"><svg class="ic"><use href="#ic-brush"/></svg><span class="wf-name">Inpaint (current)</span><span class="wf-pill">Img + mask</span><span class="wf-desc">Repaint a painted area</span><span class="wf-needs">Needs: 1 image + mask + prompt</span></button>
+    </div>
+    <div class="g-filters" style="width:220px;margin:0">
+      <button class="g-filter" aria-pressed="true"><span>All images</span><span class="n">11</span></button>
+      <button class="g-filter" aria-pressed="false"><span>Text to image</span><span class="n">4</span></button>
+      <button class="g-filter" aria-pressed="false"><svg class="ic"><use href="#ic-trash"/></svg><span>Trash</span><span class="n">1</span></button>
+    </div>
+    <button class="lang-trigger" aria-expanded="false">EN <svg class="ic"><use href="#ic-chevron"/></svg></button>
+  </div>
+</section>
+
+<section>
+  <h2>Primary action (CTA)</h2>
+  <div class="kit-col">
+    <button class="cta" data-state="ready"><i class="cta-dot"></i><span class="cta-label">Generate image</span><span class="cta-side"><kbd>⌘ ↵</kbd></span></button>
+    <button class="cta" data-state="needed"><i class="cta-dot"></i><span class="cta-label">Still needed: prompt</span></button>
+    <button class="cta" data-state="busy"><i class="cta-dot"></i><span class="cta-label">Rendering… 42%</span></button>
+    <button class="cta" data-state="offline"><i class="cta-dot"></i><span class="cta-label">Engine offline</span></button>
+  </div>
+</section>
+
+<section>
+  <h2>Notices</h2>
+  <div class="kit-col">
+    <p class="notice notice-info"><svg class="ic"><use href="#ic-info"/></svg><span>Guidance is fixed at 1 (Turbo).</span></p>
+    <div class="notice notice-warn notice-action"><svg class="ic"><use href="#ic-alert"/></svg><div><b>Low memory (2.0 GB free)</b><p>2K may fail on this Mac. Closing other apps also helps.</p><button class="btn btn-sm btn-warn">Switch to 1K</button></div></div>
+    <div class="notice notice-warn notice-action"><svg class="ic"><use href="#ic-alert"/></svg><div><b>Image is over the 1 MP limit</b><p>Shrinking keeps the shape; the result is 2048&nbsp;×&nbsp;2048.</p><button class="btn btn-sm btn-warn">Shrink to 1024 × 1024</button></div></div>
+    <p class="form-error">This mask is 320 × 320. It must match the image: 512 × 512.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Inputs</h2>
+  <div class="kit-col">
+    <input type="text" placeholder="Text input">
+    <input type="text" value="Disabled" disabled>
+    <textarea placeholder="Prompt textarea"></textarea>
+    <select><option>Select</option><option>Option 2</option><option disabled>Disabled option</option><option>A much longer option label</option></select>
+    <select disabled><option>Disabled select</option></select>
+    <label class="check"><input type="checkbox" checked><span>Checkbox</span></label>
+    <label class="toggle"><input type="checkbox" checked><span class="switch"></span><span>Toggle on</span></label>
+    <label class="toggle"><input type="checkbox"><span class="switch"></span><span>Toggle off</span></label>
+    <label class="dropzone"><svg class="ic"><use href="#ic-upload"/></svg><span>Drop an image or choose a file</span><small>PNG, JPEG or WebP</small></label>
+  </div>
+</section>
+
+<section>
+  <h2>Slots and menus</h2>
+  <div class="kit-col">
+    <ol class="slots">
+      <li class="slot"><i class="kit-thumb"></i><div class="slot-text"><b>image_20261001.png</b><span>512 × 512</span></div><span class="img-badge">image 1</span><button class="icon-btn" aria-label="Remove"><svg class="ic"><use href="#ic-x"/></svg></button></li>
+      <li class="slot warn"><i class="kit-thumb"></i><div class="slot-text"><b>Over the limit</b><span>2048 × 2048</span></div></li>
+      <li class="slot" style="position:relative"><i class="kit-thumb"></i><div class="slot-text"><b>Replace menu open</b><span>512 × 512</span></div>
+        <button class="btn btn-sm" aria-haspopup="menu" aria-expanded="true">Replace</button>
+        <div class="replace-menu" role="menu"><button role="menuitem"><svg class="ic"><use href="#ic-image"/></svg><span>From Gallery</span></button><button role="menuitem"><svg class="ic"><use href="#ic-upload"/></svg><span>Upload file</span></button></div></li>
+    </ol>
+    <div style="height:70px"></div>
+    <div class="slot mask-slot"><canvas class="mask-thumb" width="40" height="40"></canvas><div class="slot-text"><b>Painted mask</b><span>512 × 512 · white = change</span></div><button class="btn btn-sm">Upload mask</button></div>
+    <div class="size-locked"><b>512 × 512</b><span>Set by image 1’s shape</span></div>
+    <div class="card-hover" style="position:static;opacity:1;transform:none;width:300px"><button>Edit</button><button>×2</button><button class="danger">Trash</button></div>
+    <div class="card-hover" style="position:static;opacity:1;transform:none;width:300px"><button class="use">Use this image</button></div>
+  </div>
+</section>
+
+<script src="/ui_select.js"></script>
+<script src="/ui_tooltip.js"></script>
+<script>
+// Reuse the app's icon sprite so the kit never drifts from it.
+fetch('/image').then(r => r.text()).then(html => {
+  const sprite = new DOMParser().parseFromString(html, 'text/html').querySelector('svg[style*="display:none"]');
+  if (sprite) document.getElementById('sprite').replaceWith(sprite);
+});
+const variants = ['', 'btn-mint', 'btn-ice', 'btn-warn', 'btn-danger', 'btn-ghost'];
+const grid = document.getElementById('kit-buttons');
+grid.innerHTML = '<span></span>' + ['normal', 'small', 'disabled', 'aria-disabled'].map(c => `<span class="col">${c}</span>`).join('') +
+  variants.map(v => `<span class="lbl">.btn${v ? '.' + v : ''}</span>
+    <button class="btn ${v}">Button</button>
+    <button class="btn btn-sm ${v}">Small</button>
+    <button class="btn ${v}" disabled>Disabled</button>
+    <button class="btn ${v}" aria-disabled="true" title="Explains why">Blocked</button>`).join('') +
+  `<span class="lbl">with icon</span>` + ['restore:Reuse settings', 'download:Download', 'trash:Move to Trash', 'plus:Add images'].map((x, i) => { const [ic, text] = x.split(':'); return `<button class="btn ${i === 2 ? 'btn-danger' : i === 3 ? 'btn-sm' : ''}"><svg class="ic"><use href="#ic-${ic}"/></svg><span>${text}</span></button>`; }).join('');
+</script>
+</body>
+</html>
