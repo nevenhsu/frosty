@@ -328,11 +328,14 @@ def test_rerun_reuses_verified_models_and_existing_comfy_without_network(tmp_pat
     assert "Verified; skipping download" not in quick.stdout
     assert not any(line.startswith(("curl ", "git ", "brew ", "comfy ", "adapter ")) for line in log.read_text().splitlines())
 
-    # A missing launcher is added back even on the quick path.
+    # A missing launcher is added back even on the quick path, without the quarantine mark a ZIP download leaves.
     shutil.rmtree(install / "Frosty Studio.app")
+    subprocess.run(["xattr", "-w", "com.apple.quarantine", "0081;00000000;Safari;", bundle / "scripts/Frosty Studio.app"], check=True)
     again = run_script(bundle / "setup-qwen21-macos.command", "--turbo", env=env)
     assert again.returncode == 0, again.stderr + again.stdout
     assert "Adding" in again.stdout and (install / "Frosty Studio.app/Contents/MacOS/launch").is_file()
+    attrs = subprocess.run(["xattr", install / "Frosty Studio.app"], capture_output=True, text=True).stdout
+    assert "com.apple.quarantine" not in attrs
 
     # A changed setup input (here the profile config) is noticed: setup runs fully instead of skipping.
     (bundle / "config/comfyui-image-turbo.json").write_text('{"changed": true}')

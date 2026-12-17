@@ -257,6 +257,9 @@ install_launchers() {
     rm -rf "$studio_app"
     ditto "$source" "$studio_app"
     chmod 755 "$studio_app/Contents/MacOS/launch"
+    # A ZIP download marks every file as quarantined and ditto keeps the mark; clear it so the
+    # launcher setup just made opens with a double-click.
+    xattr -dr com.apple.quarantine "$studio_app" 2>/dev/null || true
   fi
   # Older copies that setup made (recognised by their contents): one inside frosty-vl/,
   # the ComfyUI-only launcher and a plain shortcut.

@@ -115,19 +115,27 @@ Use [the combined configuration](frosty-vl/config/engines.combined.example.json)
 
 ### Apple Silicon Mac (Qwen Image 2.1 Turbo + SeedVR2)
 
+**Easiest: clone, then two double-clicks.** Get the repo first:
+
+```bash
+git clone https://github.com/nevenhsu/frosty.git
+```
+
+Then, in the `frosty` folder:
+
+1. **`Frosty Setup.app`** (snowflake + green arrow) installs or repairs everything. Run it again any time: it updates the repository (only when you have no local changes), adds anything missing, and finishes in seconds when nothing changed.
+2. **`Frosty Studio.app`** (snowflake) appears next to it once setup succeeds. It starts everything and opens the browser. Double-click it while it's running to choose **Open** or **Stop**.
+
+**To free the memory**, close the Terminal window it opened (choose **Terminate**), press Control+C in it, or double-click `Frosty Studio.app` and choose **Stop**. `frosty-vl/start-frosty-qwen21 --stop` does the same from Terminal.
+
+Downloaded the ZIP from GitHub instead of cloning? macOS blocks apps from a ZIP, so run setup from Terminal instead: open Terminal in the unzipped folder and paste `/bin/bash frosty-vl/setup-qwen21-macos.command`. The `Frosty Studio.app` it adds opens normally. A ZIP copy does not update itself; clone to get updates.
+
 One setup command downloads and SHA-256 verifies Qwen Image 2.1 (`Q4_K_M`), Viggle Turbo v0.3 LoRA, and SeedVR2 3B Upscale ×2:
 
 ```bash
 /bin/bash frosty-vl/setup-qwen21-macos.command
 frosty-vl/start-frosty-qwen21
 ```
-
-**Easiest: two double-clicks**, both at the top of the repo, next to `frosty-vl/`:
-
-1. **`Frosty Setup.app`** (snowflake + green arrow) installs or repairs everything. Run it again any time: it updates `frosty-vl` (only when you have no local changes), adds anything missing, and finishes in seconds when nothing changed.
-2. **`Frosty Studio.app`** (snowflake) appears next to it once setup succeeds. It starts everything and opens the browser. Double-click it while it's running to choose **Open** or **Stop**.
-
-**To free the memory**, close the Terminal window it opened (choose **Terminate**), press Control+C in it, or double-click `Frosty Studio.app` and choose **Stop**. `frosty-vl/start-frosty-qwen21 --stop` does the same from Terminal.
 
 Or open `http://127.0.0.1:8890/image` yourself after `frosty-vl/start-frosty-qwen21`. Pass `--base` to use the non-Turbo base profile, or `--turbo --check-only` to verify an existing install. See [macOS Turbo setup](frosty-vl/docs/MACOS-TURBO-SETUP.md).
 

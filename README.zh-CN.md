@@ -115,19 +115,27 @@ Frosty Studio 将本地文生图、多参考图编辑与合成、透明背景 RG
 
 ### Apple Silicon Mac（Qwen Image 2.1 Turbo + SeedVR2）
 
+**最简单：clone 下来，再双击两次。** 先获取仓库：
+
+```bash
+git clone https://github.com/nevenhsu/frosty.git
+```
+
+然后在 `frosty` 文件夹里：
+
+1. **`Frosty Setup.app`**（雪花＋绿色箭头）：安装或修复全部。可随时重新运行，会更新整个仓库（仅在没有本地修改时）、补上缺少的内容，没有变动时几秒内直接完成。
+2. **`Frosty Studio.app`**（雪花）：setup 成功后出现在它旁边。启动所有服务并打开浏览器；运行中再双击，可选 **Open（打开）** 或 **Stop（停止）**。
+
+**要释放内存**：关闭它打开的终端窗口（选“终止”）、在窗口里按 Control+C，或双击 `Frosty Studio.app` 选 **Stop**。在终端运行 `frosty-vl/start-frosty-qwen21 --stop` 效果相同。
+
+不是 clone，而是在 GitHub 点“Download ZIP”下载的？macOS 会拦截 ZIP 里的 App，请改用终端运行 setup：在解压后的文件夹打开终端，粘贴 `/bin/bash frosty-vl/setup-qwen21-macos.command`。它生成的 `Frosty Studio.app` 可以直接双击打开。ZIP 版不会自动更新，要更新请改用 clone。
+
 单条安装命令即可自动下载并完成 SHA-256 校验：Qwen Image 2.1（`Q4_K_M`）、Viggle Turbo v0.3 LoRA 以及 SeedVR2 3B 放大 ×2 模型：
 
 ```bash
 /bin/bash frosty-vl/setup-qwen21-macos.command
 frosty-vl/start-frosty-qwen21
 ```
-
-**最简单：两次双击**，都在 repo 第一层，与 `frosty-vl/` 并列：
-
-1. **`Frosty Setup.app`**（雪花＋绿色箭头）：安装或修复全部。可随时重新运行，会更新 `frosty-vl`（仅在没有本地修改时）、补上缺少的内容，没有变动时几秒内直接完成。
-2. **`Frosty Studio.app`**（雪花）：setup 成功后出现在它旁边。启动所有服务并打开浏览器；运行中再双击，可选 **Open（打开）** 或 **Stop（停止）**。
-
-**要释放内存**：关闭它打开的终端窗口（选“终止”）、在窗口里按 Control+C，或双击 `Frosty Studio.app` 选 **Stop**。在终端运行 `frosty-vl/start-frosty-qwen21 --stop` 效果相同。
 
 也可以运行 `frosty-vl/start-frosty-qwen21` 后自行访问 `http://127.0.0.1:8890/image`。如需使用基础版可传入 `--base`，或运行 `--turbo --check-only` 校验现有环境。详见 [macOS Turbo 安装指南](frosty-vl/docs/MACOS-TURBO-SETUP.md)。
 
