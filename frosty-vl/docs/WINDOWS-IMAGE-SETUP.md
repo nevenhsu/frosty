@@ -4,8 +4,7 @@
 
 This is the native NVIDIA/CUDA Image profile. It starts **two processes**: the
 image engine on loopback `8899`, and the browser Studio on loopback `8890`.
-Optional MCP is a third, lightweight process. Docker and the video engine are not
-needed. The documented NF4 profile was exercised on an RTX 4080 with 16 GB VRAM.
+Optional MCP is a third, lightweight process. The documented NF4 profile was exercised on an RTX 4080 with 16 GB VRAM.
 
 ## 1. Prerequisites and folders
 
@@ -173,8 +172,7 @@ C:\AI\frosty-image-venv\Scripts\python.exe ui\webui.py
 
 Open **http://127.0.0.1:8890/image**. Environment variables set in terminal A do
 not automatically appear in terminal B; the examples set each process's needs.
-`FVL_GALLERY_DIR` is for the separate video gallery. Image gallery requests go
-through Studio to the engine's `FVL_IMAGE_OUTPUT_DIR`.
+Image gallery requests go through Studio to the engine's `FVL_IMAGE_OUTPUT_DIR`.
 
 ## 6. Verify a first image
 
@@ -212,8 +210,6 @@ just the initial job ID. See [Image API](../IMAGE-STUDIO.md#image-api) for outpu
 
 - **MCP:** follow [MCP.md](../MCP.md) in a separate environment. Point it at Studio
   `http://127.0.0.1:8890`, not engine `8899`.
-- **Video:** first set up its backend independently, then follow
-  [combined workspaces](../GETTING-STARTED.md#combined-workspaces).
 - **WireGuard/SSH:** use [remote access](../GETTING-STARTED.md#remote-use). Native
   Studio binding is `FVL_UI_HOST`; the raw engine remains loopback. No network
   access rule or tunnel is created automatically.
@@ -231,5 +227,4 @@ and Trash remain on disk; queued/running jobs do not resume after restart.
 After installation is verified, you can save the same commands in private launcher
 scripts outside the checkout. Automatic startup is optional. For upgrades, follow
 [the update procedure](DEVELOPMENT.md#updating-an-installation), preserve your paths
-and DWM settings, and rerun a small consumer test. The video `scripts/update.sh`
-is not an Image installer.
+and DWM settings, and rerun a small consumer test.

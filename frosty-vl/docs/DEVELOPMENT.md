@@ -9,17 +9,14 @@
 | Studio router and proxies | `ui/webui.py` |
 | Shared Frosty colors and brand | `ui/studio_theme.css` |
 | Image browser | `ui/image_studio.html`, `.css`, `.js` |
-| Video browser | `ui/video_studio.html`, `.css`, `.js` |
-| Video FIFO and lifecycle | `ui/video_jobs.py` |
 | Image engine/API | `server/qwen_image_serve.py` |
 | Official PE adapter | `server/qwen_prompt_enhance.py`, `server/vendor/qwen_pe/` |
 | Pinned Qwen prompt rules | `server/craft_prompt_rules.py`, `server/vendor/craft_skills/qwen-image-gen/` |
 | Optional Image DWM | `server/image_dwm.py` |
-| File libraries and Trash | `server/image_library.py`, `server/video_library.py` |
-| Modular video loader/API | `server/pipeline_load.py`, `server/serve.py` |
-| Wan adapter | `server/wan_serve.py` |
+| ComfyUI image adapter (macOS) | `server/comfy_image_serve.py`, `workflows/`, `comfyui/frosty_viggle_turbo_v021/` |
+| File library and Trash | `server/image_library.py` |
 | MCP client, schemas and tools | `frosty_mcp/`, `scripts/start-mcp.py` |
-| Engine examples | `config/engines*.json`, `config/qwen-image-engines.json` |
+| Engine configuration | `config/*-engines.json` |
 | Documentation and visuals | Root Markdown, `docs/`, `assets/` |
 
 Keep engine-specific behavior behind capabilities and each engine's loader. Use
@@ -35,7 +32,7 @@ Use a disposable test environment outside the checkout. Example for macOS/Linux:
 python3 -m venv ../frosty-test-venv
 ../frosty-test-venv/bin/python -m pip install -r requirements-mcp.txt
 ../frosty-test-venv/bin/python -m pip install pytest packaging fastapi httpx
-../frosty-test-venv/bin/python -m pytest -q tests/test_mcp.py tests/test_video_jobs.py tests/test_video_studio.py
+../frosty-test-venv/bin/python -m pytest -q tests/test_mcp.py tests/test_mcp_image_contract.py tests/test_studio_routing.py
 npm ci
 npm test
 ```
@@ -76,21 +73,13 @@ There is no reason to start a GPU model simply to refresh the README.
    the affected component and repeat its small consumer-path check.
 
 **Native Image:** retain your model/output paths and DWM configuration. Update
-`requirements-image.txt` only in the Image environment when needed; do not run the
-video Compose updater. Keep the previous source/env available for rollback.
+`requirements-image.txt` only in the Image environment when needed. Keep the previous source/env available for rollback.
 
 **MCP:** update `requirements-mcp.txt` in `.venv-mcp` when needed, then let the client
 restart the companion. Confirm discovery and `frosty_status` from that client.
 This does not require restarting a GPU backend.
 
-**Video Docker:** build, preflight and recreate only the intended services using
-the video guide. The legacy `scripts/update.sh` automates more: it checks `VERSION`,
-can pull source, rebuilds/restarts Compose services, and can sync a ComfyUI node
-when `FVL_COMFYUI_DIR` is set. It is an operational action, not a read-only update
-check. It may rebuild even when versions match, and same-version documentation
-changes need an explicit source pull. Read it before use.
-
-Weights, direction files and output libraries are not framework update targets.
+Weights, DWM banks and output libraries are not framework update targets.
 Never delete them to force an update or use a model conversion as a routine fix.
 
 ## Reporting and contributing

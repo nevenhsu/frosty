@@ -8,15 +8,15 @@
 
 # Frosty Studio
 
-**以本機 Qwen Image 2.1 為核心，整合影片製作與 MCP Agent 工作流程的統一創作環境。**
+**以本機 Qwen Image 2.1 為核心，整合 MCP Agent 工作流程的統一創作環境。**
 
-Frosty Studio 將本機文字生圖、多圖編輯與合成、透明背景 RGBA 流程、SeedVR2 高畫質放大、影片生成以及 MCP 助理工具整合在同一個輕量級網頁應用中。無論是在 Apple Silicon 或 NVIDIA CUDA 上透過瀏覽器操作、連接你的 AI 助理，或直接呼叫任務 API，都能流暢運行。
+Frosty Studio 將本機文字生圖、多圖編輯與合成、透明背景 RGBA 流程、SeedVR2 高畫質放大以及 MCP 助理工具整合在同一個輕量級網頁應用中。無論是在 Apple Silicon 或 NVIDIA CUDA 上透過瀏覽器操作、連接你的 AI 助理，或直接呼叫任務 API，都能流暢運行。
 
 **[從這裡開始](frosty-vl/GETTING-STARTED.md)** · **[macOS Turbo 安裝指南](frosty-vl/docs/MACOS-TURBO-SETUP.md)** · **[Windows 生圖安裝](frosty-vl/docs/WINDOWS-IMAGE-SETUP.md)** · **[連接 AI 助理（MCP）](frosty-vl/MCP.md)** · **[Agent 自動安裝手冊](AGENT-INSTRUCTIONS.md)**
 
 > **從 `frosty-vl` 來的？** 這裡就是它的新家。模型和 ComfyUI 搬過來即可，不用重新下載：[搬家說明](frosty-vl/docs/MIGRATING-FROM-FROSTY-VL.zh-TW.md)。
 
-[圖片工作室功能](frosty-vl/IMAGE-STUDIO.md) · [影片工作室功能](frosty-vl/VIDEO-STUDIO.md) · [影片後端安裝](frosty-vl/docs/VIDEO-SETUP.md) · [疑難排解](frosty-vl/docs/TROUBLESHOOTING.md)
+[圖片工作室功能](frosty-vl/IMAGE-STUDIO.md) · [疑難排解](frosty-vl/docs/TROUBLESHOOTING.md)
 
 ---
 
@@ -24,11 +24,10 @@ Frosty Studio 將本機文字生圖、多圖編輯與合成、透明背景 RGBA 
 
 | 模組 | 提供功能 | 環境需求 |
 | --- | --- | --- |
-| **Frosty Image** | 全新 v3 改版 Qwen Image 2.1 工作室：7 種獨立工作流程、RGBA 透明圖、局部重繪、標記修改、移除背景、官方提示詞潤飾、SeedVR2 放大 ×2、獨立圖庫與垃圾桶 | 本機模型權重＋NVIDIA/CUDA（已於 Windows RTX 4080 16 GB NF4 實測），或 Apple Silicon Mac 搭配 ComfyUI（Turbo 設定檔已於 M1 Pro 16 GB 實測） |
-| **Frosty VL** | 佇列式影片生成、Scene Lab 多場次分鏡（2–8 幕）、首幀轉影片、依引擎自動調整參數與可復原影片庫 | 需另行配置相容的影片後端，硬體需求視模型而定 |
-| **Frosty MCP** | 12 組 MCP 工具，讓 AI 助理直接驅動圖片與影片工作區 | Python 3.10+ 與可連線的 Studio 位址；助理端無須 GPU 或模型權重 |
+| **Frosty Image** | 全新 v3 改版 Qwen Image 2.1 工作室：7 種獨立工作流程、RGBA 透明圖、局部重繪、標記修改、移除背景、官方提示詞潤飾、SeedVR2 放大 ×2 / ×4、獨立圖庫與垃圾桶 | 本機模型權重＋NVIDIA/CUDA（已於 Windows RTX 4080 16 GB NF4 實測），或 Apple Silicon Mac 搭配 ComfyUI（Turbo 設定檔已於 M1 Pro 16 GB 實測） |
+| **Frosty MCP** | 10 組 MCP 工具，讓 AI 助理直接驅動圖片工作區 | Python 3.10+ 與可連線的 Studio 位址；助理端無須 GPU 或模型權重 |
 
-僅需安裝你用得到的模組。repo 本身就是安裝資料夾：程式碼在 `frosty-vl/`，setup 會在旁邊加上 `comfyui/` 和 `qwen21-downloads/`。模型權重需另行下載；同時設定兩個引擎並不會讓兩個模型同時塞進單張顯示卡。
+僅需安裝你用得到的模組。repo 本身就是安裝資料夾：程式碼在 `frosty-vl/`，setup 會在旁邊加上 `comfyui/` 和 `qwen21-downloads/`。模型權重需另行下載。
 
 ---
 
@@ -52,7 +51,7 @@ Frosty Studio 將本機文字生圖、多圖編輯與合成、透明背景 RGBA 
 | **編輯** | **局部重繪（Inpaint）** | 使用浮動筆刷工具列塗抹遮罩或上傳遮罩，並可勾選「保留塗抹範圍以外的像素」進行原圖合成 |
 | **編輯** | **標記修改（Mark up）** | 直接在圖上以 3 種高對比色彩繪製 `圈選 / 箭頭 / 畫筆` 記號，再用文字描述修改內容 |
 | **編輯** | **移除背景（Remove background）** | 輸入欲保留的主體名稱即可輸出透明 PNG，並提供左右分割的「原圖／去背棋盤格」即時對比 |
-| **強化** | **放大 ×2（Upscale ×2 · SeedVR2）** | 免提示詞的 2 倍真實細節放大，支援最高 1 MP（`1,048,576 px`）輸入；超過上限時顯示即時像素量表並提供一鍵 **縮小至 ≤ 1 MP** |
+| **強化** | **放大 ×2 / ×4（SeedVR2）** | 免提示詞的真實細節放大，輸出最大 2048 × 2048：×2 的來源最大 1 MP（1024 × 1024），×4 最大 0.25 MP（512 × 512）。即時像素量表顯示上限，來源太大時可一鍵 **縮小**，比例不變 |
 
 ### 核心介面與體驗升級
 
@@ -66,30 +65,14 @@ Frosty Studio 將本機文字生圖、多圖編輯與合成、透明背景 RGBA 
 
 ---
 
-## Frosty VL：從單一鏡頭到多幕影片
-
-![包含 Create、Scene Lab、Jobs 與 Gallery 的 Frosty VL 工作區](frosty-vl/assets/frosty-video-workspace.jpg)
-
-*介面預覽使用預覽後端擷取；新版 1.2 工作流程的實際 VL 模型推論尚未重新驗證。*
-
-- **背景佇列與斷線續看：** 即時顯示任務進度、分鏡狀態、錯誤與成果連結，重新整理頁面可自動接回執行中的任務。
-- **彈性鏡頭描述：** 支援自然語言提示詞、結構化 JSON，或使用本機 Shot Builder 調整運鏡、光影、動態與聲音。
-- **Scene Lab（2–8 幕分鏡）：** 支援排序、複製、設定各幕秒數，並透過 FFmpeg 串接成完整影片；可沿用前一段末幀維持轉場連貫。
-- **圖片轉動態：** 可上傳首幀或直接挑選 Frosty Image 圖庫作品；角色參考與原生音效將依引擎能力自動顯示。
-- **可復原影片庫：** 瀏覽器草稿保留文字與設定；支援圖庫搜尋、沿用設定、下載、刪除、復原與垃圾桶還原。
-
-既有模組化 Qwen3-VL 影片介面需搭配相容的擴散模型管線（一般 Qwen3-VL 對話權重不適用），內建 Docker Compose 拓撲鎖定雙 B200 等級 GPU；另可選用 Wan 2.2 TI2V 5B 載入器。**Frosty Image 與 MCP 皆不需要上述影片硬體規格**，詳見 [影片安裝指南](frosty-vl/docs/VIDEO-SETUP.md)。
-
----
-
 ## Frosty MCP：讓 AI 助理共用同一個 Studio
 
 [MCP 伴隨工具](frosty-vl/MCP.md) 會將助理的工具呼叫轉換為 Studio 任務，助理端不需載入任何模型。支援本機 **stdio** 模式，或於私有網路／VPN 下使用帶驗證的 **Streamable HTTP**。
 
 | 使用情境 | MCP 工具 |
 | --- | --- |
-| 探索狀態與生成 | `frosty_status`, `frosty_generate_image`, `frosty_enhance_prompt`, `frosty_generate_video` |
-| 追蹤與取消任務 | `frosty_job`, `frosty_video_jobs`, `frosty_cancel_job` |
+| 探索狀態與生成 | `frosty_status`, `frosty_generate_image`, `frosty_enhance_prompt` |
+| 追蹤與取消任務 | `frosty_job`, `frosty_cancel_job` |
 | 瀏覽與檢視素材 | `frosty_gallery`, `frosty_asset`, `frosty_preview_image` |
 | 可復原清理 | `frosty_trash`, `frosty_restore` |
 
@@ -101,13 +84,11 @@ Frosty Studio 將本機文字生圖、多圖編輯與合成、透明背景 RGBA 
 
 ## 系統架構與路由
 
-![Frosty 架構：瀏覽器與 Agent 連線至 Studio，再分別路由至圖片與影片引擎](frosty-vl/assets/frosty-architecture.svg)
+![Frosty 架構：瀏覽器與 Agent 連線至 Studio，再路由至圖片引擎](frosty-vl/assets/frosty-architecture.svg)
 
-- **Studio（`:8890`）** 提供 `/image`、`/image/gallery`、`/video`、`/api/engines`、`/api/system/memory` 與任務 API；`/` 依設定導向預設工作區。
-- **Image 引擎（`:8899`）** 管理生圖任務、輸出檔與可復原垃圾桶（Windows/CUDA 由 Diffusers 驅動；macOS 透過 ComfyUI 轉接器連接 `:8188`）。同時啟用影片引擎時會使用獨立連接埠。
+- **Studio（`:8890`）** 提供 `/image`、`/image/gallery`、`/api/engines`、`/api/system/memory` 與圖片任務 API；`/` 開啟圖片工作區。
+- **Image 引擎（`:8899`）** 管理生圖任務、輸出檔與可復原垃圾桶（Windows/CUDA 由 Diffusers 驅動；macOS 透過 ComfyUI 轉接器連接 `:8188`）。
 - **MCP** 連線至 Studio 而非直接連向算圖引擎。stdio 模式無須開埠；選用 HTTP 模式預設監聽 `:8891/mcp`。
-
-若要同時整合圖片與影片工作區，請參考 [整合設定範例](frosty-vl/config/engines.combined.example.json)。
 
 ---
 
@@ -130,7 +111,7 @@ git clone https://github.com/nevenhsu/frosty.git
 
 不是 clone，而是在 GitHub 按「Download ZIP」下載的？macOS 會擋住 ZIP 裡的 App，請改用終端機執行 setup：在解壓後的資料夾開啟終端機，貼上 `/bin/bash frosty-vl/setup-qwen21-macos.command`。它產生的 `Frosty Studio.app` 可以直接雙擊開啟。ZIP 版不會自動更新，要更新請改用 clone。
 
-單一指令即可自動下載並透過 SHA-256 驗證 Qwen Image 2.1（`Q4_K_M`）、Viggle Turbo v0.3 LoRA 與 SeedVR2 3B 放大 ×2 模型：
+單一指令即可自動下載並透過 SHA-256 驗證 Qwen Image 2.1（`Q4_K_M`）、Viggle Turbo v0.3 LoRA 與 SeedVR2 3B 放大模型：
 
 ```bash
 /bin/bash frosty-vl/setup-qwen21-macos.command
@@ -149,16 +130,15 @@ git clone https://github.com/nevenhsu/frosty.git frosty
 mv ComfyUI frosty/comfyui            # 改成小寫
 mv qwen21-downloads frosty/qwen21-downloads
 for p in .venv-comfy .venv-mcp .env outputs; do [ -e "frosty-vl/$p" ] && mv "frosty-vl/$p" "frosty/frosty-vl/$p"; done
-for d in server/data comfyui/data; do [ -d "frosty-vl/$d" ] && rsync -a --ignore-existing "frosty-vl/$d/" "frosty/frosty-vl/$d/"; done
 mv start-comfyui-qwen21.command* start-frosty-qwen21.command "Frosty Studio.app" ~/.Trash/ 2>/dev/null
 open "frosty/Frosty Setup.app"       # 驗證模型、沿用 ComfyUI、加上 Frosty Studio.app
 ```
 
 每個模型都應該顯示 `Verified; skipping download.`。完整步驟、確認方式和 fork 的 remote 設定：[搬家說明](frosty-vl/docs/MIGRATING-FROM-FROSTY-VL.zh-TW.md)。
 
-### Windows / NVIDIA CUDA、影片或 MCP
+### Windows / NVIDIA CUDA 或 MCP
 
-1. **選擇安裝路徑：** 依 [安裝指南總表](frosty-vl/GETTING-STARTED.md) 挑選單獨安裝 Image、Video、MCP 或整合配置。
+1. **選擇安裝路徑：** 依 [安裝指南總表](frosty-vl/GETTING-STARTED.md) 挑選安裝 Image、MCP 或兩者。
 2. **分離模型與程式碼：** 建議將權重與輸出目錄置於 Git 之外（透過 `FVL_MODEL_DIR`、`FVL_OUTPUT_DIR` 指定）。
 3. **規劃連線範圍：** 單機使用維持 loopback；遠端存取請搭配 WireGuard 或 SSH 通道。Studio 與底層引擎不含帳號登入機制，MCP 的 HTTP Token 僅保護 MCP 端點。
 
@@ -168,7 +148,7 @@ open "frosty/Frosty Setup.app"       # 驗證模型、沿用 ComfyUI、加上 Fr
 
 ## 已驗證項目與硬體邊界
 
-- **自動化測試：** 1.2 版本程式碼已通過 **76 項 Python 測試與 8 項 UI 工作流程測試**，涵蓋真實 MCP stdio/HTTP 用戶端、驗證檢查、任務生命週期、垃圾桶復原與 FFmpeg 合成。
+- **自動化測試：** Python 與 UI 工作流程測試涵蓋真實 MCP stdio/HTTP 用戶端、驗證檢查、任務生命週期與垃圾桶復原。
 - **Windows / CUDA（NF4）：** 已於 RTX 4080 16 GB 驗證參考圖編輯、官方 PE-T2I / PE-I2I 潤飾、遮罩重繪與 RGBA 透明輸出。
 - **Apple Silicon（ComfyUI Turbo）：** 已於 M1 Pro 16 GB 實測——512 × 512 v0.3 Turbo 約 110 秒完成；SeedVR2 放大 ×2 約 2 分鐘（`512 → 1024`）與 7.5 分鐘（`1024 → 2048`）。在 16 GB 統一記憶體下，`2K` 解析度或大量參考圖仍可能超出記憶體容量。
 - **資料保存邊界：** 執行中的任務紀錄與佇列存在記憶體內，重啟後不會續跑；已生成的圖片、中繼資料與垃圾桶皆永久保存於磁碟。本專案不提供多使用者隔離、雲端帳號或公開分享功能。
@@ -184,15 +164,11 @@ open "frosty/Frosty Setup.app"       # 驗證模型、沿用 ComfyUI、加上 Fr
 | [Windows 生圖安裝](frosty-vl/docs/WINDOWS-IMAGE-SETUP.md) | Windows/CUDA 環境建置、模型驗證下載與首次生圖 |
 | [ComfyUI 圖片轉接器](frosty-vl/COMFYUI-IMAGE.md) | 將 Frosty Image 接軌既有 ComfyUI 工作流 |
 | [Image Studio 指南](frosty-vl/IMAGE-STUDIO.md) | 工作流程、提示詞潤飾、編輯工具、參數上限、DWM 與 Image API |
-| [影片後端安裝](frosty-vl/docs/VIDEO-SETUP.md) | 影片模型相容性、Docker 拓撲與驗證 |
-| [Video Studio 指南](frosty-vl/VIDEO-STUDIO.md) | 佇列、Scene Lab、圖庫、保存機制與 Video API |
-| [MCP 指南](frosty-vl/MCP.md) | 伴隨工具安裝、用戶端設定、12 組工具與遠端連線 |
+| [MCP 指南](frosty-vl/MCP.md) | 伴隨工具安裝、用戶端設定、10 組工具與遠端連線 |
 | [Agent 安裝手冊](AGENT-INSTRUCTIONS.md) | 給 AI 助理使用的端到端安裝與驗收指南 |
 | [疑難排解](frosty-vl/docs/TROUBLESHOOTING.md) | 常見安裝、記憶體、模型、佇列與網路問題排查 |
 | [開發指南](frosty-vl/docs/DEVELOPMENT.md) | 程式碼結構、本機檢查與貢獻方式 |
 | [視覺素材說明](frosty-vl/assets/README.md) | 品牌視覺、截圖來源與素材說明 |
-
-[ComfyUI 整合節點](frosty-vl/comfyui/README.md) 為選用的影片控制節點，使用 Image 或 MCP 時無須安裝。
 
 ---
 
@@ -200,4 +176,4 @@ open "frosty/Frosty Setup.app"       # 驗證模型、沿用 ComfyUI、加上 Fr
 
 Frosty Studio 整合多個另行提供的開源模型執行環境：[Qwen Image 2.1](https://huggingface.co/Qwen/Qwen-Image-2.1)、[Qwen 官方實作](https://github.com/QwenLM/Qwen-Image-2.1)、[官方 Demo](https://modelscope.cn/studios/EA-Qwen-Image/Qwen-Image-2.1)、[Diffusers](https://github.com/huggingface/diffusers) 與 [MCP Python SDK](https://py.sdk.modelcontextprotocol.io/)。
 
-專案授權條款請參閱 [LICENSE](frosty-vl/LICENSE)、[NOTICE](frosty-vl/NOTICE) 與 [LICENSE-NOTICE.md](frosty-vl/LICENSE-NOTICE.md)。模型權重授權各自獨立，公開 Git 儲存庫不包含基礎模型權重、圖片 DWM 方向庫或受授權之影片方向 `.npy` 檔案。內附之 Qwen 提示詞潤飾轉接器另具獨立之 [來源與授權說明](frosty-vl/server/vendor/qwen_pe/PROVENANCE.md)。
+專案授權條款請參閱 [LICENSE](frosty-vl/LICENSE)、[NOTICE](frosty-vl/NOTICE) 與 [LICENSE-NOTICE.md](frosty-vl/LICENSE-NOTICE.md)。模型權重授權各自獨立，公開 Git 儲存庫不包含基礎模型權重、或圖片 DWM 方向庫。內附之 Qwen 提示詞潤飾轉接器另具獨立之 [來源與授權說明](frosty-vl/server/vendor/qwen_pe/PROVENANCE.md)。

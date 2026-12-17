@@ -3,3 +3,6 @@ Copyright 2026 Blackfrost
 
 Licensed under the Apache License, Version 2.0 (the "License");
 see the LICENSE file for terms.
+
+Changed in the nevenhsu/frosty repository, 2026: the video serving code,
+ComfyUI steering node and Docker deployment were removed.

@@ -7,9 +7,8 @@
 
 *Interface preview using a local fixture, not a generated-artwork showcase.*
 
-Qwen Image 2.1 is the primary image workspace in Frosty Studio.
-It uses the official Qwen Image 2.1 Diffusers pipeline and local weights. The
-existing video engines and their model loaders remain separate.
+Qwen Image 2.1 is the image workspace in Frosty Studio.
+It uses the official Qwen Image 2.1 Diffusers pipeline and local weights.
 
 ## Workspaces
 
@@ -32,7 +31,7 @@ photos and their metadata move to app-managed **Trash**, with **Undo** and
 **Restore**, including after a restart. There is no permanent-delete operation
 or automatic purge. Interrupted moves are journaled for recovery; restore
 conflicts retain both files. Images without sidecars are supported; the image
-library does not delete videos.
+library leaves other file types untouched.
 
 Steps, seeds, sequential variations, negative
 prompts with true CFG, reference resolution, and prefix caching are exposed.
@@ -117,14 +116,8 @@ and add a firewall rule restricted to that interface and authorized overlay
 sources. Keep the engine on loopback. No public listener or authentication is
 added by these scripts; access control is provided by the private overlay.
 
-For both workspaces, adapt `config/engines.combined.example.json` and point
-`FVL_ENGINES_FILE` to it. Use separate backend ports. `/image` and `/video` select
-the workspace; `/` follows the configured default. Image API and gallery routes
-always use the image backend, even when video is the default. `FVL_GALLERY_DIR`
-continues to configure the video gallery. Run one image-engine process per
-output folder; it owns the image files and `.frosty-trash` journal.
-
-Both workspaces can coexist without loading both models on the same GPU.
+Run one image-engine process per output folder; it owns the image files and
+`.frosty-trash` journal.
 
 In the September 20, 2026 evaluation, SGLang's Qwen Image 2.1 recipe targets CUDA on Linux and had no
 verified published container for this integration at that time. Its smallest tested recipe
@@ -208,9 +201,8 @@ Sources: [Qwen's release](https://github.com/QwenLM/Qwen-Image-2.1),
 [Windows bitsandbytes support](https://huggingface.co/docs/bitsandbytes/installation),
 [SGLang recipe](https://docs.sglang.io/cookbook/diffusion/Qwen-Image/Qwen-Image-2.1).
 
-## Connect agents and video
+## Connect agents
 
 The optional [MCP companion](MCP.md) exposes generation, official prompt enhancement,
 ordered references, image previews, jobs and recoverable gallery actions to agents.
-Omitted DWM strength preserves your backend default. [Video Studio](VIDEO-STUDIO.md)
-can use saved Frosty Image outputs as opening frames when a video engine is configured.
+Omitted DWM strength preserves your backend default.

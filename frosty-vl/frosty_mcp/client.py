@@ -59,52 +59,43 @@ class StudioClient:
     async def request(self, path, payload=None):
         return await asyncio.to_thread(self._read, path, payload)
 
-    def output_links(self, workspace, data):
+    def output_links(self, data):
         """Translate engine-relative results into links reachable through Studio."""
         def link(value):
-            if workspace=='image' and value.startswith('/files/'):
+            if value.startswith('/files/'):
                 value = '/api/images/files/' + value.removeprefix('/files/')
             if not value.startswith('/api/'):
                 raise ValueError('Studio returned an unexpected output URL')
             return self.url + value
         if isinstance(data, list):
-            return [self.output_links(workspace, item) for item in data]
+            return [self.output_links(item) for item in data]
         if isinstance(data, dict):
             result = {}
             for key, value in data.items():
                 if key=='file_url' and value:
                     result[key] = link(value)
-                elif key=='scene_urls':
-                    result[key] = [link(v) for v in value]
                 else:
-                    result[key] = self.output_links(workspace, value)
+                    result[key] = self.output_links(value)
             return result
         return data
 
     @staticmethod
-    def prefix(workspace):
-        if workspace not in {'image', 'video'}:
-            raise ValueError('Workspace must be image or video')
-        return '/api/images' if workspace=='image' else '/api/videos'
-
-    @staticmethod
-    def job_id(workspace, value):
-        prefix = 'img' if workspace=='image' else 'vid'
-        if not re.fullmatch(prefix+r'_[a-f0-9]{24}', value):
-            raise ValueError('Job ID does not belong to this workspace')
+    def job_id(value):
+        if not re.fullmatch(r'img_[a-f0-9]{24}', value):
+            raise ValueError('Invalid image job ID')
         return value
 
-    async def asset(self, workspace, identifier):
-        if not re.fullmatch(workspace+r'_[a-f0-9]{32}', identifier):
+    async def asset(self, identifier):
+        if not re.fullmatch(r'image_[a-f0-9]{32}', identifier):
             raise ValueError('Invalid gallery asset ID')
-        gallery = await self.request(self.prefix(workspace)+'/gallery')
+        gallery = await self.request('/api/images/gallery')
         item = next((x for x in gallery.get('items', []) if x.get('id')==identifier), None)
         if not item:
             raise ValueError('Asset is unavailable or in Trash')
         name = item.get('name', '')
         if not name or any(c in name for c in '/\\:\x00') or name.rstrip(' .')!=name:
             raise ValueError('Studio returned an invalid asset name')
-        path = self.prefix(workspace)+'/files/'+quote(name, safe='')
+        path = '/api/images/files/'+quote(name, safe='')
         return dict(item, file_url=self.url+path, api_path=path)
 
     @staticmethod
@@ -122,7 +113,7 @@ class StudioClient:
 
     async def image(self, value):
         if value.startswith('image_'):
-            item = await self.asset('image', value)
+            item = await self.asset(value)
             raw = await asyncio.to_thread(self._read, item['api_path'], None, True)
         elif value.startswith('data:image/'):
             if ';base64,' not in value:
@@ -150,11 +141,4 @@ class StudioClient:
         values['images_b64'] = [await self.image(value) for value in images]
         if mask:
             values['mask_b64'] = await self.image(mask)
-        return values
-
-    async def video_payload(self, request):
-        values = request.model_dump(exclude_none=True)
-        image = values.pop('image', None)
-        if image:
-            values['image_b64'] = await self.image(image)
         return values

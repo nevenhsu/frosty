@@ -1,6 +1,6 @@
 # Troubleshooting Frosty Studio
 
-[Setup chooser](../GETTING-STARTED.md) · [Image setup](WINDOWS-IMAGE-SETUP.md) · [Video setup](VIDEO-SETUP.md) · [MCP](../MCP.md)
+[Setup chooser](../GETTING-STARTED.md) · [Image setup](WINDOWS-IMAGE-SETUP.md) · [MCP](../MCP.md)
 
 Start with the component that owns the error: browser/Studio, MCP companion,
 render engine, or model files. Preserve the failed job's ID and error. Do not
@@ -22,25 +22,16 @@ reinstall every environment or redownload every model as the first response.
 | Negative prompt or guidance rejected | Negative prompts require true CFG above 1, and a true-CFG request must include the paired negative prompt; check the returned validation detail |
 | Unexpected DWM strength | Check health and the active environment. Image DWM is optional; preserve existing defaults and omit MCP `dwm_scale` when you want the server default |
 
-## Video and gallery
+## Gallery
 
 | Symptom | Check and next step |
 | --- | --- |
-| Video preflight cannot find direction files | They are not in the public clone; supply the separately provided licensed artifacts for that profile and verify their checksums |
-| Qwen3-VL model fails to load as video | Check the full modular pipeline contract. A standalone chat/VL model is insufficient |
-| Studio waits for a backend container | Inspect `docker compose ps` and server logs; the UI depends on backend health |
-| Same Face is unavailable | The selected engine must advertise/support it, and the modular reference pipeline must be ready |
-| Wan profile unexpectedly starts other models | The broad Compose profile command includes ordinary services. Use the explicit `frosty-wan` service when adding it to a prepared deployment |
-| FFmpeg is missing | Set `FVL_FFMPEG` to an existing executable (`/usr/bin/ffmpeg` is the default). Scene assembly and match-cut extraction require it |
-| Saved videos do not appear | Studio's `FVL_GALLERY_DIR` must see the backend's real output files. A URL alone does not mount a remote directory |
-| Queued video will not start | One render runs per engine; inspect its active job and readiness. The overall outstanding limit is eight |
-| Cancel appears to wait | A running video render finishes before cancellation stops later work. Completed clips remain saved |
 | Jobs disappeared after restart | Job records/queues are memory-only. Check the persistent gallery for completed outputs; do not assume unfinished work resumed |
 | Restore reports a conflict | It will not overwrite an existing file. Preserve both the active file and Trash item, and resolve the naming conflict deliberately |
 
-Image and video use separate Trash storage. Restore through the relevant workspace
-or MCP tool. Do not manually remove journals or metadata to hide a library error.
-Neither workspace automatically purges Trash or expires old outputs.
+Restore through the Gallery's Trash view or the MCP tool. Do not manually remove
+journals or metadata to hide a library error. Trash is never purged automatically,
+and old outputs do not expire.
 
 ## MCP connection
 
@@ -54,14 +45,12 @@ Neither workspace automatically purges Trash or expires old outputs.
 | Download link fails on another device | The returned Studio URL must be reachable from that device as well as from the companion |
 | Local image path is rejected | Enable only the needed folders in `FROSTY_MCP_INPUT_DIRS`. Paths refer to the companion's computer, with `;` separators on Windows and `:` on Unix |
 | Image URL is rejected as a reference | Arbitrary URL fetching is unsupported. Use a gallery ID, data URL or allowed local path |
-| Job ID returned but there is no image/video | Poll `frosty_job` and read the terminal status/error. Submission is not completion |
+| Job ID returned but there is no image | Poll `frosty_job` and read the terminal status/error. Submission is not completion |
 
 ## Network and port map
 
-Native Image: engine `127.0.0.1:8899`, Studio `127.0.0.1:8890`.
-Standalone video Compose also publishes backend `8899`; combined installs must
-resolve that conflict. Optional MCP HTTP uses `8891/mcp`; stdio uses no listener.
-Inside a container, loopback means that container, not the host or another service.
+Native Image: engine `127.0.0.1:8899`, Studio `127.0.0.1:8890`, ComfyUI `127.0.0.1:8188`
+on macOS. Optional MCP HTTP uses `8891/mcp`; stdio uses no listener.
 
 For remote use, verify both the server's chosen bind and the client's actual route
 or tunnel. A VPN connection alone does not confirm permission to reach a particular
@@ -73,22 +62,19 @@ Windows Image (PowerShell):
 
 ```powershell
 nvidia-smi
-Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -in 8890,8891,8898,8899 }
+Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -in 8890,8891,8899 }
 Invoke-RestMethod http://127.0.0.1:8890/api/engines | ConvertTo-Json -Depth 8
 Invoke-RestMethod http://127.0.0.1:8890/api/images/health | ConvertTo-Json -Depth 8
 ```
 
-Video Compose:
+macOS:
 
 ```bash
-docker compose ps
-docker compose logs --tail=200 frosty-vl-server
-docker compose logs --tail=200 frosty-vl-studio
 curl --fail http://127.0.0.1:8890/api/engines
+curl --fail http://127.0.0.1:8890/api/images/health
 ```
 
 For a support report, include commit/version, OS, GPU/driver, interpreter versions,
 selected component, sanitized error, steps to reproduce and whether a disposable
 small job succeeds. Remove tokens, private addresses, prompts, personal media and
-sensitive paths before publishing logs. Do not attach `.env` or an unreviewed
-`docker compose config` dump.
+sensitive paths before publishing logs. Do not attach `.env`.

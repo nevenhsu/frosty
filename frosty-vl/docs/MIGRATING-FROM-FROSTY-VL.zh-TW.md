@@ -39,13 +39,10 @@ git clone https://github.com/nevenhsu/frosty.git frosty
 mv ComfyUI frosty/comfyui
 mv qwen21-downloads frosty/qwen21-downloads
 
-# 3. 搬過 git 沒有追蹤的本機檔案：Python 環境、.env、影片輸出、授權的方向檔。
+# 3. 搬過 git 沒有追蹤的本機檔案：Python 環境、.env 和輸出檔。
 #    只會搬你有的。
 for p in .venv-comfy .venv-mcp .env outputs; do
   [ -e "frosty-vl/$p" ] && mv "frosty-vl/$p" "frosty/frosty-vl/$p"
-done
-for d in server/data comfyui/data; do
-  [ -d "frosty-vl/$d" ] && rsync -a --ignore-existing "frosty-vl/$d/" "frosty/frosty-vl/$d/"
 done
 
 # 4. 舊的啟動器移到垃圾桶。

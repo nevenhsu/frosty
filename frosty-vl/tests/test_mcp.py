@@ -29,14 +29,29 @@ from frosty_mcp.models import ImageSpec
 from frosty_mcp.server import create_server
 from frosty_mcp.__main__ import http_app
 from server.image_library import ImageLibrary
-from test_video_studio import video_studio
 
 ROOT=Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture
-def studio_bridge(video_studio,tmp_path,monkeypatch):
-    ui,api,url,calls=video_studio
+def studio(monkeypatch):
+    import importlib.util
+    spec=importlib.util.spec_from_file_location('tested_mcp_ui',ROOT/'ui/webui.py')
+    ui=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ui)
+    engines=[dict(id='image',label='Image',description='Image fixture',base='http://image.invalid',capabilities=['text_to_image'],controls={})]
+    monkeypatch.setattr(ui,'ENGINES',engines)
+    monkeypatch.setattr(ui,'ENGINES_BY_ID',{e['id']:e for e in engines})
+    monkeypatch.setattr(ui,'DEFAULT_ENGINE_ID','image')
+    server=ui.ThreadingHTTPServer(('127.0.0.1',0),ui.Handler)
+    thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+    yield ui,'http://127.0.0.1:'+str(server.server_port)
+    server.shutdown();server.server_close();thread.join()
+
+
+@pytest.fixture
+def studio_bridge(studio,tmp_path,monkeypatch):
+    ui,url=studio
     library=ImageLibrary(tmp_path/'images')
     item=library.publish(Image.new('RGBA',(24,24),(50,100,180,255)),'test.png',{'prompt':'blue fixture'})
     upstream=ui.http_json
@@ -72,14 +87,14 @@ def test_protocol_image_reference_tools_and_recoverable_gallery(studio_bridge):
     async def run():
         async with Client(create_server(bridge)) as client:
             tools={tool.name:tool for tool in (await client.list_tools()).tools}
-            assert len(tools)==12
+            assert len(tools)==10 and not any('video' in name for name in tools)
             assert tools['frosty_trash'].annotations.destructive_hint
             assert tools['frosty_status'].annotations.read_only_hint
             assert not tools['frosty_generate_image'].annotations.idempotent_hint
             resource=await client.read_resource('frosty://guide')
-            assert 'already finished clips are retained' in resource.contents[0].text
+            assert 'video' not in resource.contents[0].text.lower()
             status=await client.call_tool('frosty_status')
-            assert status.structured_content['workspaces']=={'image':True,'video':True}
+            assert [e['id'] for e in status.structured_content['engines']]==['image']
             spec={'prompt':'','images':[item['id']]*11,'mask':item['id'],'n':9,'width':4096,'height':4096,'dwm_scale':3,
                   'true_cfg_scale':20,'reference_resolution':768,'use_kv_cache':False,'num_inference_steps':301}
             result=await client.call_tool('frosty_generate_image',{'request':spec})
@@ -93,19 +108,19 @@ def test_protocol_image_reference_tools_and_recoverable_gallery(studio_bridge):
             # Omitting DWM keeps the user's backend default, rather than sending zero.
             await client.call_tool('frosty_enhance_prompt',{'request':{'prompt':'expand this'}})
             assert calls[-1][1]=='/enhance' and 'dwm_scale' not in calls[-1][2]
-            result=await client.call_tool('frosty_job',{'workspace':'image','job_id':'img_'+'a'*24})
+            result=await client.call_tool('frosty_job',{'job_id':'img_'+'a'*24})
             assert result.structured_content['outputs'][0]['file_url']==bridge.url+'/api/images/files/test.png'
             preview=await client.call_tool('frosty_preview_image',{'asset_id':item['id']})
             assert preview.content[0].type=='image'
             assert Image.open(io.BytesIO(base64.b64decode(preview.content[0].data))).size==(24,24)
-            asset=await client.call_tool('frosty_asset',{'workspace':'image','asset_id':item['id']})
+            asset=await client.call_tool('frosty_asset',{'asset_id':item['id']})
             assert asset.content[1].type=='resource_link'
-            trash=await client.call_tool('frosty_trash',{'workspace':'image','asset_ids':[item['id']]})
+            trash=await client.call_tool('frosty_trash',{'asset_ids':[item['id']]})
             token=trash.structured_content['results'][0]['trash_id']
-            assert (await client.call_tool('frosty_asset',{'workspace':'image','asset_id':item['id']})).is_error
-            restored=await client.call_tool('frosty_restore',{'workspace':'image','trash_ids':[token]})
+            assert (await client.call_tool('frosty_asset',{'asset_id':item['id']})).is_error
+            restored=await client.call_tool('frosty_restore',{'trash_ids':[token]})
             assert not restored.is_error
-            gallery=await client.call_tool('frosty_gallery',{'workspace':'image','search':'blue','limit':1})
+            gallery=await client.call_tool('frosty_gallery',{'search':'blue','limit':1})
             assert gallery.structured_content['total']==1
     asyncio.run(run())
 
@@ -122,27 +137,16 @@ def test_image_spec_keeps_positive_and_finite_boundary_safety():
     with pytest.raises(ValidationError): ImageSpec(prompt='x',dwm_scale=float('inf'))
 
 
-def test_real_stdio_legacy_client_and_video_lifecycle(video_studio):
-    _,_,url,_=video_studio
+def test_real_stdio_legacy_client(studio_bridge):
+    bridge,_,_=studio_bridge
     async def run():
-        env=dict(os.environ,FROSTY_STUDIO_URL=url)
+        env=dict(os.environ,FROSTY_STUDIO_URL='http://127.0.0.1:9')
         params=StdioServerParameters(command=sys.executable,args=['-m','frosty_mcp'],cwd=ROOT,env=env)
         async with Client(params,mode='legacy') as client:
-            result=await client.call_tool('frosty_generate_video',{'request':{'prompt':'A sailing boat','request_id':'mcp-test'}})
-            assert not result.is_error
-            job_id=result.structured_content['id']
-            for _ in range(100):
-                job=await client.call_tool('frosty_job',{'workspace':'video','job_id':job_id})
-                data=job.structured_content
-                if data['status']=='done':break
-                await asyncio.sleep(.02)
-            assert data['status']=='done' and data['file_url'].startswith(url+'/api/')
-            gallery=await client.call_tool('frosty_gallery',{'workspace':'video'})
-            assert len(gallery.structured_content['items'])==1
-            bad=await client.call_tool('frosty_job',{'workspace':'image','job_id':job_id})
+            tools={tool.name for tool in (await client.list_tools()).tools}
+            assert 'frosty_generate_image' in tools and 'frosty_generate_video' not in tools
+            bad=await client.call_tool('frosty_job',{'job_id':'vid_'+'a'*24})
             assert bad.is_error
-            duplicate=await client.call_tool('frosty_generate_video',{'request':{'prompt':'A sailing boat','request_id':'mcp-test'}})
-            assert duplicate.structured_content['id']==job_id
     asyncio.run(run())
 
 
@@ -170,7 +174,7 @@ def test_streamable_http_authentication_and_real_client(studio_bridge):
             async with httpx2.AsyncClient(headers={'Authorization':'Bearer '+token}) as http:
                 async with Client(streamable_http_client(url,http_client=http)) as client:
                     result=await client.call_tool('frosty_status')
-                    assert not result.is_error and result.structured_content['workspaces']['video']
+                    assert not result.is_error and result.structured_content['engines'][0]['id']=='image'
         asyncio.run(run())
     finally:
         server.should_exit=True;thread.join(timeout=5);sock.close()

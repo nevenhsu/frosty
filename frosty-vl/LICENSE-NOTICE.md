@@ -1,5 +1,8 @@
 # Distribution notice
 
+> This is the original Frosty VL notice, kept as received. The video serving code
+> and direction-vector tooling it describes are no longer part of this repository.
+
 ## What this kit contains
 
 This kit contains only Blackfrost's serving code and its bundled direction

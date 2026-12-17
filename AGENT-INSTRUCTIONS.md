@@ -11,7 +11,7 @@ correctness; bundle them instead of repeating permission questions at each step.
 
 | Decision | Information you need |
 | --- | --- |
-| Components | Image, video, MCP companion only, or a combination |
+| Components | Image, MCP companion only, or both |
 | Target | Actual host, OS, architecture and connection; verify hostname before changing it |
 | Existing installation | Repository path, environment, configured engine URLs and current service ownership |
 | Models | Existing local paths or the specific approved source/revision to download |
@@ -19,8 +19,7 @@ correctness; bundle them instead of repeating permission questions at each step.
 | Access | Local browser, existing VPN/private network, or SSH tunnel |
 | Agent client | MCP client, its configuration mechanism and the Studio URL it can reach |
 
-An MCP-only request does not require choosing a model. An Image request does not
-require video steering artifacts or two B200 GPUs. Do not guess a target from a
+An MCP-only request does not require choosing a model. Do not guess a target from a
 remembered IP address or stop an unrelated GPU workload to make room.
 
 ## 2. Inspect and report a short plan
@@ -36,8 +35,7 @@ nvidia-smi
 
 On Windows, `py -3.12 --version` selects the documented Image interpreter. GPU
 checks are unnecessary on an MCP-only computer. Inspect available disk space,
-listening ports and the exact existing service/task/container when relevant.
-For Docker video, also inspect `docker version` and `docker compose version`.
+listening ports and the exact existing service/task when relevant.
 
 Report the selected guide, destination folders, engines/ports and outstanding
 prerequisites. Continue with steps already authorized by the request. Ask before
@@ -48,7 +46,8 @@ access. Do not accept a model license on the user's behalf.
 
 ### A. Qwen Image 2.1
 
-Follow [docs/WINDOWS-IMAGE-SETUP.md](frosty-vl/docs/WINDOWS-IMAGE-SETUP.md) in order.
+On an Apple Silicon Mac, follow [docs/MACOS-TURBO-SETUP.md](frosty-vl/docs/MACOS-TURBO-SETUP.md).
+On Windows/NVIDIA, follow [docs/WINDOWS-IMAGE-SETUP.md](frosty-vl/docs/WINDOWS-IMAGE-SETUP.md) in order.
 
 - Create a dedicated Python 3.12 environment and install the documented CUDA
   wheels plus `requirements-image.txt`. Confirm CUDA before loading weights.
@@ -60,7 +59,7 @@ Follow [docs/WINDOWS-IMAGE-SETUP.md](frosty-vl/docs/WINDOWS-IMAGE-SETUP.md) in o
   Preserve an existing DWM bank/layer/strength configuration; a new setup can run
   without an image DWM bank.
 - Run one Uvicorn worker for the image engine. A second terminal runs Studio
-  using `config/qwen-image-engines.json`. Never reuse the video Docker recipe.
+  using `config/qwen-image-engines.json`.
 - Disable automatic enhancement for the first base-only image test. Enable it
   only when the selected official enhancer is actually available.
 
@@ -68,27 +67,7 @@ For another OS or GPU, treat this as a port requiring validation, not a tested
 copy of the Windows profile. Check current upstream driver/runtime compatibility
 before changing the recipe.
 
-### B. Video
-
-Follow [docs/VIDEO-SETUP.md](frosty-vl/docs/VIDEO-SETUP.md).
-
-- Confirm the complete modular diffusion pipeline, component layout, compatible
-  text encoder and loader imports. Do not pass a standalone Qwen3-VL chat model.
-- Check separately provided video direction artifacts against their recorded
-  shapes/checksums. They are absent from a public clone. Report missing files;
-  do not fake them or disable existing steering settings to pass preflight.
-- Configure persistent paths, explicit GPU IDs and loopback host-published ports.
-- Build and run the no-load preflight before starting the selected services.
-  Preflight does not prove a render will fit or finish.
-- Wait for the required readiness fields. Identity mode requires its reference
-  pipeline ready; Wan has different capabilities and its own checkpoint.
-- Keep the shipped safety settings unless the user explicitly requests a change.
-
-The existing Compose profile restarts services unless stopped and may start after
-Docker/host restart. Explain that behavior before handing off. Creating additional
-scheduled tasks or host services is a separate choice; do not silently add them.
-
-### C. MCP companion only
+### B. MCP companion only
 
 Follow [MCP.md](frosty-vl/MCP.md).
 
@@ -104,21 +83,12 @@ Follow [MCP.md](frosty-vl/MCP.md).
 - Keep local-file reads disabled unless needed. `FROSTY_MCP_INPUT_DIRS` should
   contain only approved input folders. These paths belong to the companion host.
 
-## 4. Connect workspaces and route access
+## 4. Route access
 
-Use [GETTING-STARTED.md](frosty-vl/GETTING-STARTED.md#combined-workspaces) for a combined
-Studio. Engine configuration is a description of already running backends, not a
-model scheduler. Reserve distinct backend ports and sufficient GPU resources.
-
-Native defaults: Studio `8890`, Image `8899`, example video `8898`, optional MCP
-HTTP `8891`. The standalone video Compose profile uses backend `8899`; resolve
-that conflict before combining it with Image. Do not edit an active configuration
-until you understand the running process and restart implications.
-
-Keep raw APIs on loopback or an isolated container network. For native video,
-explicitly set `FVL_HOST=127.0.0.1`; the shell launcher's fallback is a wildcard.
-Docker may listen on `0.0.0.0` inside its container while publishing only host
-loopback. Set `FVL_API_BIND`/`FVL_UI_BIND` for host publication, not `FVL_UI_HOST`.
+Native defaults: Studio `8890`, Image `8899`, ComfyUI `8188` on macOS, optional MCP
+HTTP `8891`. Engine configuration describes already running backends; it does not
+schedule models. Do not edit an active configuration until you understand the
+running process and restart implications. Keep raw APIs on loopback.
 
 The browser Studio has no built-in authentication. A private bind still gives
 reachable peers access to prompts, generation, downloads and Trash actions. Use
@@ -134,10 +104,9 @@ resources, so keep them within the user's requested installation scope.
 | --- | --- |
 | Source/config | Commit, interpreter/runtime versions, selected engine profile, paths and port map |
 | Engine health | Expected model identity and ready state; explain any missing optional component |
-| Studio | `/image` or `/video` loads; `/api/engines` shows the intended backends |
+| Studio | `/image` loads; `/api/engines` shows the intended backend |
 | Image | One small job reaches `done`; PNG opens/downloads; chosen reference/enhancer modes tested if installed |
-| Video | One short supported job reaches `done`; MP4 opens; Scene Lab/identity only claimed if exercised |
-| MCP | The actual client discovers 12 tools, calls `frosty_status` and can poll/fetch an authorized job |
+| MCP | The actual client discovers 10 tools, calls `frosty_status` and can poll/fetch an authorized job |
 | Network | Works from the intended client, not merely from the server itself |
 | Persistence | Saved test output and metadata remain in the configured directory |
 | Boundaries | Missing model, unsupported feature, skipped test and unverified capacity explicitly reported |
@@ -153,11 +122,10 @@ Give the user a concise report with:
 - installed components and source commit;
 - exact browser URL, MCP transport/config location and configured engine IDs;
 - model, output and virtual-environment paths, with credentials omitted;
-- how to start, stop and inspect the **specific** processes or containers;
+- how to start, stop and inspect the **specific** processes;
 - successful checks and missing/untested optional features;
 - backup/update procedure and the fact that in-memory queues do not survive restart.
 
 Use [docs/DEVELOPMENT.md](frosty-vl/docs/DEVELOPMENT.md#updating-an-installation) for upgrades.
-Preserve galleries, Trash journals, private configuration, direction files and
-source weights. Do not run the video updater as an Image/MCP installer. Do not
-claim completion when only source files were copied or a listener appeared.
+Preserve galleries, Trash journals, private configuration and source weights.
+Do not claim completion when only source files were copied or a listener appeared.

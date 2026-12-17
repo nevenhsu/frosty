@@ -42,13 +42,10 @@ git clone https://github.com/nevenhsu/frosty.git frosty
 mv ComfyUI frosty/comfyui
 mv qwen21-downloads frosty/qwen21-downloads
 
-# 3. Bring over local files that git doesn't track: Python environments, .env, video outputs,
-#    licensed direction files. Only the ones you have are moved.
+# 3. Bring over local files that git doesn't track: Python environments, .env and outputs.
+#    Only the ones you have are moved.
 for p in .venv-comfy .venv-mcp .env outputs; do
   [ -e "frosty-vl/$p" ] && mv "frosty-vl/$p" "frosty/frosty-vl/$p"
-done
-for d in server/data comfyui/data; do
-  [ -d "frosty-vl/$d" ] && rsync -a --ignore-existing "frosty-vl/$d/" "frosty/frosty-vl/$d/"
 done
 
 # 4. Retire the old launchers (they go to the Trash).

@@ -1,11 +1,10 @@
-# Frosty Image + VL MCP server
+# Frosty Image MCP server
 
 [Overview](../README.md) · [Setup chooser](GETTING-STARTED.md) · [Agent instructions](../AGENT-INSTRUCTIONS.md)
 
 Give an MCP-capable agent access to your running Frosty Studio. One companion
-server covers Qwen Image 2.1, official image prompt enhancement, and the configured
-video engines. Generation returns a job ID immediately; the agent polls for results.
-The companion requires no GPU or model weights. Studio and its render engines
+server covers Qwen Image 2.1 and official image prompt enhancement. Generation returns a job ID immediately; the agent polls for results.
+The companion requires no GPU or model weights. Studio and its render engine
 remain separate processes.
 
 ## Install the companion
@@ -27,10 +26,8 @@ py -3.12 -m venv .venv-mcp
 .\.venv-mcp\Scripts\python.exe scripts\start-mcp.py --help
 ```
 
-Start your existing Studio separately using [Image Studio](IMAGE-STUDIO.md) or
-[video deployment](CUSTOMER-INSTALL.md). Use the Studio address (normally port
-8890), **not** a render engine's port 8899. To expose both workspaces, use
-[the combined engine configuration](config/engines.combined.example.json).
+Start your existing Studio separately using [Image Studio](IMAGE-STUDIO.md). Use the
+Studio address (normally port 8890), **not** the render engine's port 8899.
 
 ## Connect a local agent over stdio
 
@@ -74,14 +71,12 @@ address, so the consuming agent/browser must also be able to reach it.
 
 ## Verify the connection
 
-Reload the server entry in your actual agent client. It should discover **12 tools**,
-then successfully call `frosty_status` with `{}`. Check the expected engine IDs and
-readiness. An unconfigured or unloaded video engine does not stop you from using
-an available image engine.
+Reload the server entry in your actual agent client. It should discover **10 tools**,
+then successfully call `frosty_status` with `{}`. Check the expected engine ID and
+readiness.
 
-For a generation check, submit one small authorized image or clip, keep the job ID,
-and poll `frosty_job`. Use `workspace: "image"` or `"video"` with `job_id` set to the
-returned ID. Confirm a terminal `done` and open the output through `frosty_asset`
+For a generation check, submit one small authorized image, keep the job ID,
+and poll `frosty_job` with `job_id` set to the returned ID. Confirm a terminal `done` and open the output through `frosty_asset`
 or the returned link. Discovering tools alone does not verify generation.
 
 If the client fails before discovery, verify the absolute paths and run launcher
@@ -118,18 +113,15 @@ The command does not create a WireGuard tunnel or alter firewall rules.
 | `frosty_status` | Discover engine readiness, controls and capabilities |
 | `frosty_generate_image` | Queue creation, reference editing, transparency, extraction, mask or annotation work |
 | `frosty_enhance_prompt` | Queue official Qwen image prompt expansion for review |
-| `frosty_generate_video` | Queue a clip or a 2–8 scene movie |
-| `frosty_job` | Poll an image or video job and obtain result links |
+| `frosty_job` | Poll an image job and obtain result links |
 | `frosty_cancel_job` | Request cancellation at the supported operation boundary |
-| `frosty_video_jobs` | List this Studio session's video queue/history |
-| `frosty_gallery` | Search and paginate saved media or Trash |
+| `frosty_gallery` | Search and paginate saved images or Trash |
 | `frosty_asset` | Get metadata and a native MCP download resource link |
 | `frosty_preview_image` | Return a native MCP image preview, at most 1024 pixels per side |
 | `frosty_trash` | Move selected assets and metadata to recoverable Trash |
 | `frosty_restore` | Restore Trash entries without overwriting existing files |
 
-`frosty://guide` documents the workflow. The `plan_video` prompt helps the host agent
-write an editable direction; it does not call a separate enhancement model.
+`frosty://guide` documents the workflow.
 Tools return JSON text and structured data, with MCP errors for invalid tool inputs
 or failed API calls. A failed render is represented by the polled job's `status`
 and `error`; receiving a job ID is not evidence of successful generation.
@@ -137,24 +129,17 @@ and `error`; receiving a job ID is not evidence of successful generation.
 ## Agent workflow and examples
 
 1. Call `frosty_status`. Inspect readiness and the selected engine's limits.
-2. Optionally use `frosty_enhance_prompt`, poll with `workspace: "image"`, then
+2. Optionally use `frosty_enhance_prompt`, poll its job, then
    review its expanded prompt. Automatic enhancement is also an image request option.
 3. Submit a generation request, retain the returned ID, and poll `frosty_job`
    every 2–5 seconds until `done`, `error` or `cancelled`.
 4. Use output links, gallery IDs and previews. Image gallery IDs can directly
-   become another image reference or a video's opening frame.
+   become another image reference.
 
 Arguments for `frosty_generate_image`:
 
 ```json
 {"request":{"prompt":"A cinematic snowy harbor at sunrise","width":1024,"height":1024,"enhance_prompt":true}}
-```
-
-Arguments for `frosty_generate_video`, replacing the asset ID with one returned by
-`frosty_gallery` and choosing a duration supported by `frosty_status`:
-
-```json
-{"request":{"prompt":"Slow dolly forward, boats sway gently, quiet water","image":"image_<returned-id>","duration_seconds":5,"request_id":"harbor-shot-001"}}
 ```
 
 Image requests accept ordered references and an optional mask. Inputs accept image
@@ -169,21 +154,11 @@ Paths refer to the computer running the companion. Files outside those directori
 including symlink escapes, are rejected. Arbitrary URL downloads are not supported.
 Use gallery IDs when the companion runs on a different computer from your media.
 
-Video controls follow the chosen engine's capabilities. Use `kind: "scenes"` with
-`scenes: [{"prompt":"…","duration":5}, …]`, optional `story` and `continuity`.
-Video supports one reference per render, not ten. For a structured clip prompt,
-set `prompt_format: "json"`. Scene directions are plain text. Supply a unique
-`request_id` for each new video job; repeat the same ID/settings to safely recover
-an existing submission while it remains in the session's job history.
-
 ## Persistence and cancellation
 
-Video uses one FIFO worker per engine, at most eight outstanding jobs overall,
-and the most recent 100 job records. Queued cancellation is immediate. A running
-render finishes before stopping, and completed clips stay in the gallery. Studio
-restart clears job records and unfinished queue entries; it does not resume them.
-Configure `FVL_GALLERY_DIR` to the shared video output directory for persistent
-results. Base64 outputs and assembled movies are also saved there.
+Image job records live in the image engine's memory. Cancellation follows the
+engine's operation boundaries. Restarting the engine clears job records and
+unfinished work; saved images, metadata and Trash persist on disk.
 
 Delete means recoverable Trash, including metadata. Keep returned `trash_id`
 values to undo. No MCP tool permanently purges media, manages weights, starts GPU
@@ -199,16 +174,14 @@ Studio reverse proxy. It does not add authentication to the Studio itself.
 The protocol tests launch a real stdio subprocess and a real Streamable HTTP
 listener against isolated Studio fixtures. They check discovery, schemas,
 references, downloads, cancellation/lifecycle, Trash/restore and authentication.
-Video tests additionally exercise real FFmpeg frame extraction and assembly using
-synthetic clips. They do not establish model quality, VRAM fit or GPU throughput.
+They do not establish model quality, VRAM fit or GPU throughput.
 
 ```bash
 .venv-mcp/bin/python -m pip install pytest packaging fastapi httpx
-.venv-mcp/bin/python -m pytest tests/test_mcp.py tests/test_video_jobs.py tests/test_video_studio.py -q
+.venv-mcp/bin/python -m pytest tests/test_mcp.py tests/test_mcp_image_contract.py -q
 npm ci
 npm test
 ```
 
-Install FFmpeg for the assembly test; it is explicitly skipped when absent.
 The existing image engine/DWM test modules also require PyTorch. The companion
 uses the [official MCP Python SDK](https://py.sdk.modelcontextprotocol.io/).
