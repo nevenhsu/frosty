@@ -16,7 +16,7 @@ Frosty Studio 將本機文字生圖、多圖編輯與合成、透明背景 RGBA 
 
 > **從 `frosty-vl` 來的？** 這裡就是它的新家。模型和 ComfyUI 搬過來即可，不用重新下載：[搬家說明](frosty-vl/docs/MIGRATING-FROM-FROSTY-VL.zh-TW.md)。
 
-[圖片工作室功能](frosty-vl/IMAGE-STUDIO.md) · [疑難排解](frosty-vl/docs/TROUBLESHOOTING.md)
+[圖片工作室功能](frosty-vl/IMAGE-STUDIO.md) · [疑難排解](frosty-vl/docs/TROUBLESHOOTING.md) · [Figma UI 設計檔（檢視）](https://www.figma.com/design/nPyhnEAmSBEJNBRLhy1sY6/Frosty-Studio)
 
 ---
 
@@ -169,6 +169,7 @@ open "frosty/Frosty Setup.app"       # 驗證模型、沿用 ComfyUI、加上 Fr
 | [疑難排解](frosty-vl/docs/TROUBLESHOOTING.md) | 常見安裝、記憶體、模型、佇列與網路問題排查 |
 | [開發指南](frosty-vl/docs/DEVELOPMENT.md) | 程式碼結構、本機檢查與貢獻方式 |
 | [視覺素材說明](frosty-vl/assets/README.md) | 品牌視覺、截圖來源與素材說明 |
+| [Figma UI 設計檔（檢視）](https://www.figma.com/design/nPyhnEAmSBEJNBRLhy1sY6/Frosty-Studio) | Frosty Studio v3 元件庫、設計變數與完整畫面（公開唯讀檢視） |
 
 ---
 

@@ -16,7 +16,7 @@ Frosty Studio 将本地文生图、多参考图编辑与合成、透明背景 RG
 
 > **从 `frosty-vl` 来的？** 这里就是它的新家。模型和 ComfyUI 移过来即可，不用重新下载：[迁移说明](frosty-vl/docs/MIGRATING-FROM-FROSTY-VL.zh-CN.md)。
 
-[图像工作室功能](frosty-vl/IMAGE-STUDIO.md) · [常见问题排查](frosty-vl/docs/TROUBLESHOOTING.md)
+[图像工作室功能](frosty-vl/IMAGE-STUDIO.md) · [常见问题排查](frosty-vl/docs/TROUBLESHOOTING.md) · [Figma UI 设计稿（查看）](https://www.figma.com/design/nPyhnEAmSBEJNBRLhy1sY6/Frosty-Studio)
 
 ---
 
@@ -169,6 +169,7 @@ open "frosty/Frosty Setup.app"       # 校验模型、沿用 ComfyUI、添加 Fr
 | [常见问题排查](frosty-vl/docs/TROUBLESHOOTING.md) | 常见安装、内存、模型、队列与网络故障排查 |
 | [开发指南](frosty-vl/docs/DEVELOPMENT.md) | 源码结构、本地检查与贡献说明 |
 | [视觉素材说明](frosty-vl/assets/README.md) | 品牌标识、截图来源与素材说明 |
+| [Figma UI 设计稿（查看）](https://www.figma.com/design/nPyhnEAmSBEJNBRLhy1sY6/Frosty-Studio) | Frosty Studio v3 组件库、设计变量与完整页面（公开只读查看） |
 
 ---
 

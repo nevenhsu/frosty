@@ -16,7 +16,7 @@ Frosty Studio brings local image generation, multi-reference editing, transparen
 
 > **Coming from `frosty-vl`?** This is its new home. Move your models and ComfyUI over without downloading again: [moving guide](frosty-vl/docs/MIGRATING-FROM-FROSTY-VL.md).
 
-[Image features](frosty-vl/IMAGE-STUDIO.md) · [Troubleshooting](frosty-vl/docs/TROUBLESHOOTING.md)
+[Image features](frosty-vl/IMAGE-STUDIO.md) · [Troubleshooting](frosty-vl/docs/TROUBLESHOOTING.md) · [Figma UI (view)](https://www.figma.com/design/nPyhnEAmSBEJNBRLhy1sY6/Frosty-Studio)
 
 ---
 
@@ -169,6 +169,7 @@ An AI assistant can handle installation end-to-end using [AGENTS.md](AGENTS.md) 
 | [Troubleshooting](frosty-vl/docs/TROUBLESHOOTING.md) | Common setup, memory, model, queue, and network issues |
 | [Development](frosty-vl/docs/DEVELOPMENT.md) | Source map, local checks, and contribution guide |
 | [Visual assets](frosty-vl/assets/README.md) | Branding, screenshot provenance, and asset notes |
+| [Figma UI design (view)](https://www.figma.com/design/nPyhnEAmSBEJNBRLhy1sY6/Frosty-Studio) | Public view-only Figma file for Frosty Studio v3 components, tokens, and screens |
 
 ---
 
