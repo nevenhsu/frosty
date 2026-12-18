@@ -55,7 +55,7 @@
   </a>
   <nav class="nav" aria-label="Pages">
     <a href="/image" data-route="create" data-i18n="nav.create">Create</a>
-    <a href="/image/gallery" data-route="gallery"><span data-i18n="nav.gallery">Gallery</span><span class="count" id="gallery-count">0</span></a>
+    <a href="/image/gallery" data-route="gallery"><span data-i18n="nav.gallery">Gallery</span><span class="count" id="gallery-count" hidden></span></a>
   </nav>
   <div class="topbar-right">
     <!-- One compact status pill: state │ memory. The model name lives in the tooltip (and for screen readers). -->
@@ -357,11 +357,13 @@
 <!-- ============ GALLERY ============ -->
 <div class="gallery" id="page-gallery" hidden>
   <aside class="g-rail">
-    <label class="search"><svg class="ic"><use href="#ic-search"/></svg><input type="search" id="g-search" data-i18n-placeholder="g.search" placeholder="Search prompts…"></label>
+    <button type="button" class="icon-btn g-search-toggle" id="g-search-toggle" data-i18n-title="g.search" title="Search prompts…" aria-expanded="false" aria-controls="g-search"><svg class="ic"><use href="#ic-search"/></svg></button>
+    <label class="search"><svg class="ic"><use href="#ic-search"/></svg><input type="search" id="g-search" data-i18n-placeholder="g.search" placeholder="Search prompts…"><button type="button" class="icon-btn search-clear" id="g-search-clear" data-i18n-title="g.clear" title="Clear" aria-label="Clear" hidden><svg class="ic"><use href="#ic-x"/></svg></button></label>
+    <button type="button" class="btn btn-ghost btn-sm g-search-close" id="g-search-close" data-i18n="g.cancel">Cancel</button>
     <h2 class="rail-title" data-i18n="g.workflow">Workflow</h2>
     <div class="g-filters" id="g-filters"></div>
     <hr>
-    <button type="button" class="g-filter" id="g-trash-tab"><svg class="ic"><use href="#ic-trash"/></svg><span data-i18n="g.trash">Trash</span><span class="n" id="trash-count">0</span></button>
+    <button type="button" class="g-filter" id="g-trash-tab"><svg class="ic"><use href="#ic-trash"/></svg><span data-i18n="g.trash">Trash</span><span class="n" id="trash-count" hidden></span></button>
     <h2 class="rail-title" data-i18n="g.sort">Sort</h2>
     <label class="select-wrap"><select id="g-sort"><option value="new" data-i18n="g.newest">Newest first</option><option value="old" data-i18n="g.oldest">Oldest first</option></select></label>
     <!-- Bottom of the rail; shown when the engine can open its output folder on this machine. -->

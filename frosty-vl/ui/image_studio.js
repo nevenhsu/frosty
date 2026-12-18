@@ -1572,7 +1572,7 @@ for (const link of $$('[data-route]')) link.addEventListener('click', event => {
 window.addEventListener('popstate', () => route(location.pathname.startsWith('/image/gallery') ? 'gallery' : 'create', false));
 
 /* ---------------- Gallery ---------------- */
-const gallery = {items: [], trash: [], trashCount: 0, filter: 'all', trashView: false, search: '', sort: 'new', selected: new Set(), selecting: false, picking: false, pickTarget: null, detail: null, busy: false, request: 0, lastTrash: []};
+const gallery = {items: [], trash: [], trashCount: 0, loaded: false, filter: 'all', trashView: false, search: '', sort: 'new', selected: new Set(), selecting: false, picking: false, pickTarget: null, detail: null, busy: false, request: 0, lastTrash: []};
 async function loadGallery() {
   const version = ++gallery.request;
   try {
@@ -1580,16 +1580,21 @@ async function loadGallery() {
     if (!result.ok) throw new Error(result.error || 'Gallery unavailable');
     const trash = state.page === 'gallery' && gallery.trashView ? await api('/api/images/gallery/trash') : null;
     if (version !== gallery.request) return;
+    gallery.loaded = true;
     gallery.items = result.items || [];
     gallery.trashCount = result.trash_count || 0;
     if (trash) gallery.trash = trash.items || [];
-    $('#gallery-count').textContent = String(result.count ?? gallery.items.length);
-    $('#trash-count').textContent = String(gallery.trashCount);
+    const countEl = $('#gallery-count');
+    countEl.textContent = String(result.count ?? gallery.items.length);
+    countEl.hidden = false;
+    const trashCountEl = $('#trash-count');
+    trashCountEl.textContent = String(gallery.trashCount);
+    trashCountEl.hidden = false;
     const valid = new Set(shownItems().map(item => item.id));
     gallery.selected = new Set([...gallery.selected].filter(id => valid.has(id)));
     if (gallery.detail && !valid.has(gallery.detail)) gallery.detail = null;
     $('#gallery-error').textContent = '';
-  } catch (error) { if (version === gallery.request) $('#gallery-error').textContent = error.message; }
+  } catch (error) { if (version === gallery.request) { gallery.loaded = true; $('#gallery-error').textContent = error.message; } }
   if (state.page === 'gallery') renderGallery();
 }
 function shownItems() {
@@ -1604,28 +1609,48 @@ function renderGallery() {
   if (state.page !== 'gallery') return;
   const counts = {all: gallery.items.length};
   for (const item of gallery.items) { const id = wfOfItem(item); counts[id] = (counts[id] || 0) + 1; }
+  const loading = !gallery.loaded;
   $('#g-filters').replaceChildren(...[['all', t('g.all')], ...WORKFLOWS.filter(w => counts[w.id] || workflowAvailable(w)).map(w => [w.id, t(`wf.${w.id}.title`)])].map(([id, label]) =>
     el('button', {type: 'button', class: 'g-filter', 'aria-pressed': String(!gallery.trashView && gallery.filter === id), onclick: () => { gallery.trashView = false; gallery.filter = id; gallery.selected.clear(); gallery.detail = null; renderGallery(); }},
-      el('span', {text: label, title: label}), el('span', {class: 'n', text: String(counts[id] || 0)}))));
+      el('span', {text: label, title: label}), el('span', {class: 'n', text: loading ? '' : String(counts[id] || 0)}))));
   $('#g-trash-tab').setAttribute('aria-pressed', String(gallery.trashView));
-  $('#g-search').placeholder = t(gallery.trashView ? 'g.search_trash' : 'g.search');
+  const searchLabel = t(gallery.trashView ? 'g.search_trash' : 'g.search');
+  $('#g-search').placeholder = searchLabel;
+  $('#g-search-toggle').title = searchLabel;
+  $('#g-search-toggle').setAttribute('aria-label', searchLabel);
   const items = shownItems();
   $('#g-title').textContent = gallery.trashView ? t('g.trash') : gallery.filter === 'all' ? t('g.title') : t(`wf.${gallery.filter}.title`);
-  $('#g-sub').textContent = gallery.trashView
+  $('#g-sub').textContent = loading ? t('g.loading') : gallery.trashView
     ? t('g.sub_trash', {n: gallery.trash.length, size: formatBytes(gallery.trash.reduce((sum, item) => sum + (item.size || 0), 0))})
     : pickingOne() ? t('g.pick_one') : gallery.picking ? t('g.pick_refs') : t('g.sub', {n: items.length});
   // Trash uses the same Select (then Restore / Delete forever in the bar); Select all + Delete forever empties it.
-  $('#g-head-actions').hidden = gallery.trashView && !gallery.trash.length;
+  $('#g-head-actions').hidden = loading || (!items.length && !gallery.picking);
   $('#trash-note').hidden = true;
   $('#g-select-toggle').textContent = t(gallery.picking ? 'g.cancel' : gallery.selecting ? 'g.done' : 'g.select');
   // Select all / Deselect all: only while selecting, over the images shown (filter + search apply).
   const allShown = items.length > 0 && items.every(item => gallery.selected.has(item.id));
-  $('#g-select-all').hidden = !items.length || pickingOne() || !(gallery.selecting || gallery.selected.size > 0);
+  $('#g-select-all').hidden = loading || !items.length || pickingOne() || !(gallery.selecting || gallery.selected.size > 0);
   $('#g-select-all').textContent = t(allShown ? 'g.deselect_all' : 'g.select_all');
   const grid = $('#g-grid');
+  grid.setAttribute('aria-busy', String(loading));
   grid.classList.toggle('selecting', !pickingOne() && (gallery.selecting || gallery.selected.size > 0));
   grid.classList.toggle('pick-one', pickingOne());
-  grid.replaceChildren(...(items.length ? items.map(galleryCard) : [el('p', {class: 'g-empty', text: gallery.trashView ? t('g.trash_empty') : gallery.items.length ? t('g.empty_filter') : t('g.empty')})]));
+  const skeletons = () => Array.from({length: 8}, () => el('div', {class: 'card card-skeleton', 'aria-hidden': 'true'},
+    el('div', {class: 'skel-img'}), el('div', {class: 'card-body'}, el('div', {class: 'skel-line'}), el('div', {class: 'skel-line short'}))));
+  const emptyState = () => {
+    const filtered = !!gallery.search.trim() || (!gallery.trashView && gallery.filter !== 'all');
+    const ic = filtered ? 'search' : gallery.trashView ? 'trash' : 'image';
+    const msg = filtered ? t('g.empty_filter') : gallery.trashView ? t('g.trash_empty') : t('g.empty');
+    return el('div', {class: 'g-empty'},
+      el('span', {class: 'g-empty-ic', 'aria-hidden': 'true'}, icon(ic)),
+      el('p', {text: msg}),
+      filtered ? el('button', {type: 'button', class: 'btn btn-sm', text: t('g.clear'), onclick: () => {
+        $('#g-search').value = ''; gallery.search = ''; syncSearchClear(); setMobileSearch(false);
+        if (!gallery.trashView) gallery.filter = 'all';
+        renderGallery();
+      }}) : null);
+  };
+  grid.replaceChildren(...(loading ? skeletons() : items.length ? items.map(galleryCard) : [emptyState()]));
   renderSelectionBar();
   renderDetails();
 }
@@ -1802,7 +1827,30 @@ async function purgeImages(ids) {
   return libraryAction(async () => { const good = await changeLibrary('purge', ids, {source: 'trash'}); if (good.length) toast(t('toast.purged', {n: good.length})); if (ids.includes(gallery.detail)) closeDetails(); });
 }
 $('#g-trash-tab').onclick = async () => { gallery.trashView = true; gallery.selected.clear(); gallery.detail = null; gallery.selecting = false; renderGallery(); await loadGallery(); };
-$('#g-search').addEventListener('input', event => { gallery.search = event.target.value; renderGallery(); });
+function syncSearchClear() { $('#g-search-clear').hidden = !$('#g-search').value; }
+$('#g-search').addEventListener('input', event => { gallery.search = event.target.value; syncSearchClear(); renderGallery(); });
+$('#g-search-clear').addEventListener('mousedown', event => event.preventDefault());
+$('#g-search-clear').addEventListener('click', () => {
+  $('#g-search').value = ''; gallery.search = ''; syncSearchClear(); renderGallery(); $('#g-search').focus();
+});
+function setMobileSearch(open) {
+  $('.g-rail').classList.toggle('searching', open);
+  $('#g-search-toggle').setAttribute('aria-expanded', String(open));
+  if (open) $('#g-search').focus();
+}
+$('#g-search-toggle').addEventListener('click', () => setMobileSearch(true));
+$('#g-search-close').addEventListener('click', () => {
+  if ($('#g-search').value) { $('#g-search').value = ''; gallery.search = ''; syncSearchClear(); renderGallery(); }
+  setMobileSearch(false);
+  $('#g-search-toggle').focus();
+});
+$('#g-search').addEventListener('blur', () => { if (!$('#g-search').value.trim()) setMobileSearch(false); });
+$('#g-search').addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !$('.g-rail').classList.contains('searching')) return;
+  if ($('#g-search').value) { $('#g-search').value = ''; gallery.search = ''; syncSearchClear(); renderGallery(); }
+  setMobileSearch(false);
+  $('#g-search-toggle').focus();
+});
 $('#g-sort').onchange = event => { gallery.sort = event.target.value; renderGallery(); };
 $('#g-select-toggle').onclick = () => {
   if (gallery.picking) { route('create'); return; } // Cancel: back to the workflow, nothing changed

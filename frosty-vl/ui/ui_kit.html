@@ -80,8 +80,8 @@
   <h2>Navigation</h2>
   <div class="kit-row" style="align-items:flex-start">
     <div class="kit-panel">
-      <button class="wf" aria-current="false"><svg class="ic"><use href="#ic-sparkle"/></svg><span class="wf-name">Text to image</span><span class="wf-pill">Prompt</span><span class="wf-desc">A new image from words</span><span class="wf-needs">Needs: prompt</span></button>
-      <button class="wf" aria-current="true"><svg class="ic"><use href="#ic-brush"/></svg><span class="wf-name">Inpaint (current)</span><span class="wf-pill">Img + mask</span><span class="wf-desc">Repaint a painted area</span><span class="wf-needs">Needs: 1 image + mask + prompt</span></button>
+      <button class="wf" aria-current="false"><svg class="ic"><use href="#ic-type"/></svg><span class="wf-name">Text to image</span><span class="wf-pill">Prompt</span><span class="wf-desc">A new image from words</span></button>
+      <button class="wf" aria-current="true"><svg class="ic"><use href="#ic-brush"/></svg><span class="wf-name">Inpaint (current)</span><span class="wf-pill">Img + mask</span><span class="wf-desc">Repaint a painted area</span></button>
     </div>
     <div class="g-filters" style="width:220px;margin:0">
       <button class="g-filter" aria-pressed="true"><span>All images</span><span class="n">11</span></button>
@@ -168,10 +168,28 @@
         <div class="replace-menu" role="menu"><button role="menuitem"><svg class="ic"><use href="#ic-image"/></svg><span>From Gallery</span></button><button role="menuitem"><svg class="ic"><use href="#ic-upload"/></svg><span>Upload file</span></button></div></li>
     </ol>
     <div style="height:70px"></div>
-    <div class="slot mask-slot"><canvas class="mask-thumb" width="40" height="40"></canvas><div class="slot-text"><b>Painted mask</b><span>512 × 512 · white = change</span></div><button class="btn btn-sm">Upload mask</button></div>
+    <div class="slot mask-slot"><canvas class="mask-thumb" width="40" height="40"></canvas><div class="slot-text"><b>Painted mask</b><span class="mask-key"><i class="key-white"></i><span>Change</span><i class="key-black"></i><span>Keep</span></span></div><button class="btn btn-sm"><svg class="ic"><use href="#ic-upload"/></svg><span>Upload</span></button></div>
     <div class="size-locked"><b>512 × 512</b><span>Set by image 1’s shape</span></div>
-    <div class="card-hover" style="position:static;opacity:1;transform:none;width:300px"><button>Edit</button><button>×2</button><button class="danger">Trash</button></div>
+    <div class="card-hover" style="position:static;opacity:1;transform:none;width:300px"><button><svg class="ic"><use href="#ic-sparkle"/></svg><span>Edit</span></button><button><svg class="ic"><use href="#ic-upscale"/></svg><span>Upscale</span></button><button class="danger"><svg class="ic"><use href="#ic-trash"/></svg><span>Trash</span></button></div>
     <div class="card-hover" style="position:static;opacity:1;transform:none;width:300px"><button class="use">Use this image</button></div>
+  </div>
+</section>
+
+<section>
+  <h2>Gallery states</h2>
+  <div class="kit-row" style="align-items:flex-start;gap:24px">
+    <div style="width:180px">
+      <p class="kit-note" style="margin-bottom:8px">Loading skeleton</p>
+      <div class="card card-skeleton" aria-hidden="true"><div class="skel-img"></div><div class="card-body"><div class="skel-line"></div><div class="skel-line short"></div></div></div>
+    </div>
+    <div style="flex:1;min-width:240px">
+      <p class="kit-note" style="margin-bottom:8px">Empty / no matches</p>
+      <div class="g-empty" style="padding:28px 16px;border:1px solid var(--border-default);border-radius:10px">
+        <span class="g-empty-ic" aria-hidden="true"><svg class="ic"><use href="#ic-search"/></svg></span>
+        <p>Nothing matches.</p>
+        <button type="button" class="btn btn-sm">Clear</button>
+      </div>
+    </div>
   </div>
 </section>
 
