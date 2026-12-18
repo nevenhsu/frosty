@@ -894,3 +894,18 @@ def test_uploaded_references_are_removed_from_comfy_input(tmp_path):
         assert sorted(p.name for p in inputs.iterdir()) == ["user_photo.png"]
     finally:
         engine.stop_event.set()
+
+
+def test_reveal_opens_only_the_output_folder(configured, monkeypatch):
+    engine, _ = configured
+    monkeypatch.setattr(comfy, "engine", engine)
+    calls = []
+    monkeypatch.setattr(comfy, "folder_opener", lambda: ["open"])
+    monkeypatch.setattr(comfy.subprocess, "Popen", lambda args, **kwargs: calls.append(args))
+    client = TestClient(comfy.app)
+    assert "reveal_folder" in client.get("/health").json()["capabilities"]
+    assert client.post("/gallery/reveal", json={"path": "/etc"}).json() == {"ok": True}
+    assert calls == [["open", str(engine.library.root)]]
+    monkeypatch.setattr(comfy, "folder_opener", lambda: None)
+    assert "reveal_folder" not in client.get("/health").json()["capabilities"]
+    assert client.post("/gallery/reveal", json={}).status_code == 501

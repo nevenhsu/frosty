@@ -67,7 +67,7 @@ For changes under `frosty-vl/ui/` (also shown in the hidden UI kit at `/image/de
 - New components go into the hidden UI kit (`/image/dev/ui`).
 - Tooltips: use `title` (or `data-tip`), never a custom popup per component; `ui_tooltip.js` styles them all.
 - Buttons with icons: `<svg class="ic"> + <span>label</span>`, sized by `.btn .ic` (15px, 14px in `btn-sm`). In a group of actions, put icons at the left edge (`justify-content:flex-start`) so they line up.
-- One icon per meaning: Edit = ✦ `ic-sparkle` (AI edit), Reuse = `ic-repeat`, Restore = `ic-restore`. Don't reuse one icon for two different actions on the same screen.
+- One icon per meaning: Edit = ✦ `ic-sparkle` (AI edit), Restore = `ic-restore`. Don't reuse one icon for two different actions on the same screen.
 - Space-constrained components adapt to their own width (container queries: card hover buttons, presets), not the viewport.
 - Floating bars over scrolling content need an explicit `z-index` above card overlays.
 - Titles and labels go above their content or list, never side by side with it.

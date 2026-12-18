@@ -18,23 +18,45 @@ It uses the official Qwen Image 2.1 Diffusers pipeline and local weights.
   with alpha preserved; seven aspect ratios and 512/1K/2K output sizes.
 - **Transparent:** RGBA generation and editing of transparent source layers.
 - **Extract subject:** prompt-guided subject extraction to a transparent PNG.
-- **Mask edit:** paint or upload a mask. White selects the edit region. With
-  “Keep pixels outside the mask unchanged,” the result is composited over the
-  resized original after generation; untouched pixels and alpha are preserved.
-  The mask occupies one image slot: at most nine references plus one mask.
-- **Annotate:** paint or circle an area and describe the desired edit. The
-  marked reference is passed to the model, which is asked to remove the marks.
+- **Mask edit (Inpaint):** paint on the canvas (Brush, Circle, Eraser; size
+  20 by default) or upload a mask. White selects the edit region; the settings
+  panel shows the black-and-white mask as the engine reads it. With **Only change
+  the painted area** (Advanced), the result is composited over the resized
+  original after generation; untouched pixels and alpha are preserved. The mask
+  occupies one image slot: at most nine references plus one mask.
+- **Annotate (Mark up):** circle, point with an arrow or draw a line on the
+  canvas, in red, yellow or blue (size 10 by default), and describe the desired
+  edit. Each kind of mark gets a prompt chip, such as “+ red circle”, which
+  inserts “the red circle”. The marked reference is passed to the model, which
+  is asked to remove the marks.
+
+Both painting workflows share the canvas toolbar (tools, colours, size) and a
+bar under the image with Undo, Redo (⌘Z, ⇧⌘Z or Ctrl+Y) and Clear. The line
+width is half the Size value in screen pixels.
 
 All outputs are PNG. The gallery persists in the output directory. It supports
-download, additive reference reuse, and individual/bulk **Delete**. Deleted
-photos and their metadata move to app-managed **Trash**, with **Undo** and
-**Restore**, including after a restart. There is no permanent-delete operation
-or automatic purge. Interrupted moves are journaled for recovery; restore
+click-to-preview, **Regenerate** with the saved settings, download, additive
+reference reuse, and individual/bulk **Trash**. Trashed photos and their
+metadata move to app-managed **Trash**, with **Undo** and **Restore**, including
+after a restart. **Delete forever** in the Trash view asks for confirmation
+first; Studio never purges images on its own. **Open output folder** at the bottom of the
+Gallery rail shows the output directory in Finder (or the system file manager);
+it appears only when the engine runs on a machine with one. Previews are cached
+in `.frosty-thumbs`; when an image is deleted outside Studio (in the output
+folder or inside `.frosty-trash`), its cached preview is removed the next time
+the Gallery or Trash loads. A Trash item whose image was deleted by hand also
+leaves Trash at that point, together with its saved metadata, and can't be
+restored; if the metadata file was changed, the item is kept. When an image is
+deleted or moved out of the output folder by hand, its settings file
+(`<name>.png.json`) is deleted too; move both files together to keep the
+settings. Other JSON files are left alone. Interrupted moves are journaled for recovery; restore
 conflicts retain both files. Images without sidecars are supported; the image
 library leaves other file types untouched.
 
 Steps, seeds, sequential variations, negative
 prompts with true CFG, reference resolution, and prefix caching are exposed.
+Under the Generate button, one line shows what the run will use: size, steps
+and Realistic texture.
 Jobs have progress, bounded queuing, cancellation, and reconnect after a page
 refresh. Restarting the engine interrupts queued/running jobs; saved images remain.
 

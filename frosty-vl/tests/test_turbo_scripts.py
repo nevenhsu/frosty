@@ -156,7 +156,7 @@ def _setup_rerun_fixture(tmp_path: Path) -> dict[str, object]:
     bundle.mkdir()
     setup_copy = bundle / "setup-qwen21-macos.command"
     setup_text = SETUP.read_text()
-    payloads = [b"base0", b"base11", b"base222", b"lora3333", b"seedvr2dt", b"seedvr2vae"]
+    payloads = [b"base0", b"base11", b"base222", b"lora3333", b"seedvr2dt", b"seedvr2vae", b"quality-lora"]
     sizes = "model_size=(5 6 7)"
     hashes = "\n".join(f'  "{hashlib.sha256(payload).hexdigest()}"' for payload in payloads[:3])
     setup_text = setup_text.replace("model_size=(4604557984 9350798360 675509688)", sizes)
@@ -181,6 +181,12 @@ def _setup_rerun_fixture(tmp_path: Path) -> dict[str, object]:
     ).replace(
         '"20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1"',
         f'"{hashlib.sha256(payloads[5]).hexdigest()}"',
+    ).replace(
+        'model_size+=(117487296)',
+        'model_size+=(12)',
+    ).replace(
+        'model_sha+=("f057cb05c9c16e6370d860e5ced8db4f920bd4b6d86435c51b3e3ec92d966dd4")',
+        f'model_sha+=("{hashlib.sha256(payloads[6]).hexdigest()}")',
     )
     setup_copy.write_text(setup_text)
     setup_copy.chmod(0o755)
@@ -210,6 +216,7 @@ def _setup_rerun_fixture(tmp_path: Path) -> dict[str, object]:
             "loras/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors",
             "diffusion_models/seedvr2_3b_int8_convrot.safetensors",
             "vae/seedvr2_ema_vae_fp16.safetensors",
+            "loras/Q2.1_Quality_lora.safetensors",
         ),
         payloads[1:],
     ):

@@ -28,10 +28,12 @@ reinstall every environment or redownload every model as the first response.
 | --- | --- |
 | Jobs disappeared after restart | Job records/queues are memory-only. Check the persistent gallery for completed outputs; do not assume unfinished work resumed |
 | Restore reports a conflict | It will not overwrite an existing file. Preserve both the active file and Trash item, and resolve the naming conflict deliberately |
+| An item disappeared from Trash | Its image file was no longer inside `.frosty-trash` (for example, deleted in Finder), so Studio removed the entry and its metadata. Recover the image from your own backup |
+| A `.png.json` file disappeared from the output folder | Its image was deleted or moved outside Studio, so the Gallery removed the leftover settings. Move both files together to keep them |
 
 Restore through the Gallery's Trash view or the MCP tool. Do not manually remove
-journals or metadata to hide a library error. Trash is never purged automatically,
-and old outputs do not expire.
+journals or metadata to hide a library error. Studio never purges
+images from Trash on its own, and old outputs do not expire.
 
 ## MCP connection
 

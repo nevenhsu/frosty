@@ -21,6 +21,9 @@ import os
 import queue
 import re
 import secrets
+import shutil
+import subprocess
+import sys
 import threading
 import time
 import traceback
@@ -44,6 +47,7 @@ from .comfy_progress import ComfyProgress, event_updates
 
 MAX_BODY = 36_000_000
 MAX_REFERENCES = 16
+QUALITY_DEFAULT, QUALITY_MAX, QUALITY_STEP = 1.0, 1.5, 0.05
 ADVANCED_MODES = frozenset({"transparent", "extract", "masked", "annotate"})
 _MISSING = object()
 
@@ -126,7 +130,7 @@ def _normalise_bindings(raw: Any, workflow: Mapping[str, Any], label: str) -> di
     aliases = {"num_inference_steps": "steps", "guidance_scale": "guidance",
                "true_cfg_scale": "guidance", "ref": "references", "reference_images": "references"}
     known = {"prompt", "negative_prompt", "seed", "steps", "width", "height", "guidance",
-             "reference", "references", "image", "images", "mask", "output", *aliases}
+             "reference", "references", "image", "images", "mask", "output", "quality", *aliases}
     result: dict[str, list[tuple[str, str]]] = {}
     for field, value in raw.items():
         field = aliases.get(field, field)
@@ -142,6 +146,9 @@ def _normalise_bindings(raw: Any, workflow: Mapping[str, Any], label: str) -> di
             if input_name is not None and input_name not in node_spec["inputs"]:
                 raise ComfyConfigError(f"{label}.{field} references missing input {node}.{input_name}")
             parsed.append((node, input_name or ""))
+        if field == "quality" and (len(parsed) != 1 or "strength" not in workflow[parsed[0][0]]["inputs"]
+                                   or not isinstance(workflow[parsed[0][0]]["inputs"].get("lora_name"), str)):
+            raise ComfyConfigError(f"{label}.quality must bind one LoRA node by its model input")
         result[field] = parsed
     if "prompt" not in result:
         raise ComfyConfigError(f"{label} must bind prompt explicitly")
@@ -463,6 +470,11 @@ class ComfyClient:
             raise ComfyError(_error_text(result))
         return result
 
+    def models(self, folder: str) -> list[str]:
+        """File names ComfyUI can load from one model folder (``GET /models/<folder>``)."""
+        result = self._request("GET", "/models/" + urllib.parse.quote(folder, safe=""))
+        return [str(item) for item in result] if isinstance(result, list) else []
+
     def free(self) -> None:
         """Ask ComfyUI to drop loaded models before a memory-heavy prompt."""
         self._request("POST", "/free", {"unload_models": True, "free_memory": True})
@@ -508,6 +520,8 @@ class ImageRequest(BaseModel):
     width: int = Field(default=1024, ge=16)
     height: int = Field(default=1024, ge=16)
     guidance: float = Field(default=1.0, alias="true_cfg_scale", allow_inf_nan=False)
+    # Realistic texture (Quality LoRA) strength; 0 removes the LoRA node. Ignored without a quality binding.
+    quality: float = Field(default=QUALITY_DEFAULT, ge=0, le=QUALITY_MAX, allow_inf_nan=False)
     n: int = Field(default=1, ge=1)
 
     @model_validator(mode="after")
@@ -685,6 +699,7 @@ class ComfyImageEngine:
         self.lock = threading.RLock()
         self.worker: threading.Thread | None = None
         self.stop_event = threading.Event()
+        self._quality_checked: tuple[float, bool] | None = None
         # ComfyUI keeps every uploaded reference in its input folder and has no API to
         # delete them, so the adapter removes its own uploads (frosty_<job>_*) itself.
         comfy_dir = os.environ.get("FVL_COMFYUI_DIR")
@@ -1047,6 +1062,53 @@ class ComfyImageEngine:
             node, input_name = targets[0]
             workflow[node]["inputs"][input_name] = mask
 
+    def quality_lora(self) -> str | None:
+        """The configured Quality LoRA file name, if any workflow binds one."""
+        for workflow in (self.config.workflows.values() if self.config else ()):
+            targets = workflow.bindings.get("quality")
+            if targets:
+                return workflow.template[targets[0][0]]["inputs"]["lora_name"]
+        return None
+
+    def quality_available(self) -> bool:
+        """Whether ComfyUI has the Quality LoRA file; a miss is re-checked after 30 s."""
+        name = self.quality_lora()
+        if not name or not hasattr(self.client, "models"):
+            return False
+        now = time.monotonic()
+        if self._quality_checked and (self._quality_checked[1] or now - self._quality_checked[0] < 30):
+            return self._quality_checked[1]
+        try:
+            found = name in self.client.models("loras")
+        except Exception:
+            return False
+        self._quality_checked = (now, found)
+        return found
+
+    def quality_used(self, spec: ImageRequest) -> float | None:
+        """Strength the Quality LoRA ran at for this request (None when its workflow has no such LoRA)."""
+        workflow = self.config.workflows.get(_workflow_key(spec)) if self.config else None
+        if not workflow or not workflow.bindings.get("quality"):
+            return None
+        return spec.quality if spec.quality > 0 and self.quality_available() else 0.0
+
+    def _apply_quality(self, workflow: dict[str, Any], bindings: Mapping[str, list[tuple[str, str]]],
+                       strength: float) -> float | None:
+        """Set the Quality LoRA strength, or bypass its node when off or missing. Returns the applied strength."""
+        targets = bindings.get("quality")
+        if not targets:
+            return None
+        node, input_name = targets[0]
+        if strength > 0 and self.quality_available():
+            workflow[node]["inputs"]["strength"] = strength
+            return strength
+        upstream = workflow.pop(node)["inputs"][input_name]
+        for other in workflow.values():
+            for key, value in other["inputs"].items():
+                if value == [node, 0]:
+                    other["inputs"][key] = copy.deepcopy(upstream)
+        return 0.0
+
     def build_workflow(self, spec: ImageRequest, seed: int, references: list[str] | None = None,
                        mask: str | None = None) -> dict[str, Any]:
         spec = self._apply_sampling(spec)
@@ -1059,6 +1121,7 @@ class ComfyImageEngine:
         workflow = copy.deepcopy(workflow_spec.template)
         self._inject(workflow, spec, workflow_spec.bindings, seed, references or [], mask,
                      workflow_spec.references_encoding)
+        self._apply_quality(workflow, workflow_spec.bindings, spec.quality)
         return workflow
 
     def _apply_sampling(self, spec: ImageRequest) -> ImageRequest:
@@ -1304,6 +1367,7 @@ class ComfyImageEngine:
                 "seed": seed, "mode": spec.mode,
                 "width": image.width, "height": image.height, "num_inference_steps": spec.steps,
                 "guidance": spec.guidance, "reference_count": len(spec.images_b64),
+                "quality": self.quality_used(spec),
                 "engine_id": "comfyui", "engine_label": self.config.model_name,
                 "profile": self.config.profile, "comfy_prompt_id": prompt_id,
                 "variation": variation, "created_at": time.time(), "seconds": seconds,
@@ -1391,6 +1455,8 @@ def health():
     upscale = engine.config.upscale if engine.config else None
     if upscale is not None:
         capabilities.append("upscale")
+    if folder_opener():
+        capabilities.append("reveal_folder")
     controls = {"max_references": max_references,
                 "max_references_by_mode": {"masked": reference_limit("masked")}
                 if "masked" in configured_modes else {},
@@ -1413,6 +1479,9 @@ def health():
         guidance = sampling["guidance"]
         controls["guidance"] = {"min": guidance, "max": guidance, "default": guidance, "step": 1}
         controls["negative_prompt"] = sampling["negative_prompt"]
+    if engine.quality_lora():
+        controls["quality"] = {"min": 0, "max": QUALITY_MAX, "step": QUALITY_STEP, "default": QUALITY_DEFAULT,
+                               "available": engine.quality_available()}
     ready = engine.ready
     upstream_error = engine.error
     if ready and isinstance(engine.client, ComfyClient):
@@ -1504,6 +1573,27 @@ def restore_images(selection: LibrarySelection):
 def purge_images(selection: PurgeSelection):
     action = engine.library.purge_photo if selection.source == "photos" else engine.library.purge_trash
     return library_action(selection, action)
+
+
+def folder_opener() -> list[str] | None:
+    """The command that shows a folder in this machine's file manager, or None without one."""
+    if sys.platform == "darwin":
+        return ["open"]
+    if sys.platform == "win32":
+        return ["explorer"]
+    opener = shutil.which("xdg-open")
+    return [opener] if opener else None
+
+
+@app.post("/gallery/reveal")
+def reveal_output_folder():
+    # Opens only the configured output folder; the request carries no path.
+    opener = folder_opener()
+    if not opener:
+        raise HTTPException(501, "No file manager on this machine")
+    subprocess.Popen([*opener, str(engine.library.root)], stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return {"ok": True}
 
 
 @app.get("/files/{name}")

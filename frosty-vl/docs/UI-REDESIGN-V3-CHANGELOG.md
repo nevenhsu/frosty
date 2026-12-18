@@ -150,12 +150,21 @@ Designed for zero-framework vanilla HTML/CSS/JS (`ui/image_studio.html`, `ui/ima
 - **Select**: `ui/ui_select.js` replaces native select popups with a themed button plus listbox. The native `<select>` stays the source of truth.
 - **Single-image pick**: Replace opens a From Gallery / Upload file menu. The Gallery picker uses one click (no checkbox or confirm bar) when only one image is needed.
 - **Action notices**: a warning notice with a fix has a title, one line and one small `btn-warn` button (over 1 MP → Shrink; low memory → Switch to 1K).
-- **Inpaint**: the brush and eraser show a cursor ring at their real size. ⌘Z / Ctrl+Z undoes. The mask summary is one slot row in step 2.
+- **Inpaint**: the brush and eraser show a cursor ring at their real size. The mask summary is one slot row in step 2.
 - **Dev UI kit**: `/image/dev/ui` (hidden, `noindex`) shows every control in every state on the real stylesheet. Use it to check hover, focus and disabled styles.
-- **Icons in buttons**: icon + label everywhere actions are listed (details panel, card hover, selection bar). Groups align icons at the left edge. Edit = ✦ (AI edit); Reuse settings = repeat arrows; Restore = circular arrow.
+- **Icons in buttons**: icon + label everywhere actions are listed (details panel, card hover, selection bar). Groups align icons at the left edge. Edit = ✦ (AI edit), also the Edit & combine workflow icon; Text to image = T; Restore = stacked photos.
 - **Adaptive by container**: card hover buttons go icon-only under 230px; quick-start presets become list rows under 460px. Both use container queries, not viewport breakpoints.
 - **Tooltip**: `ui/ui_tooltip.js` replaces native `title` popups with a themed `.tooltip` (dark card, 12px, multi-line via `\n`). Delay 350 ms on hover, instant on keyboard focus, none on touch.
 - **Status pill**: state and memory in one pill (memory visible on narrow screens too); the model name moved to the tooltip.
 - **Selection bar**: one row, count │ primary │ secondary │ ×, sticky above cards (`z-index:10`); picking mode shows only the add action.
 - **Removed as noise**: the sidebar's left indicator bar, the "Needs: …" line, the visible model name. The panel title bar and the details header were made shorter (details header sticky, 48px).
+- **Result card and Gallery details (2026-12-18)**: row 1 is the primary `Regenerate` (same settings, new seed) plus icon-only Upscale and Download; row 2 is ghost `Edit this` · `Inpaint` (· `Trash` in details). Labels go icon-only under 380px card width. Clicking an image opens a plain black preview with ✕ fixed at the screen's top-right.
+- **Open output folder**: a ghost button at the bottom of the Gallery rail calls `POST /gallery/reveal`, which opens only the configured output directory (no path in the request). Hidden unless `/health` lists `reveal_folder`, and on narrow screens.
+- **Trash view**: the header keeps only Select; the details panel has one row (`Restore`, `Delete forever`); card actions appear on hover.
+- **Adding images**: every entry point (Images drop zone, Add images, Extra references, the canvas "Add images to start") opens one From Gallery / Upload file menu; dropping still works. Extra references use the same drop-zone look.
+- **Canvas toolbar**: one row: tools │ colours (Mark up) │ size. Under 600px container width tools go icon-only, under 360px buttons shrink to 28px, under 300px the size number hides. Undo · Redo · Clear sit in a compact bar under the image with the paint caption. Size is per workflow (Inpaint 20, Mark up 10); line width = Size ÷ 2 screen px.
+- **Settings preview**: step 2 shows a black-and-white mask thumbnail with a Change/Keep key (Inpaint) or the marked image (Mark up); Mark up adds prompt chips per mark ("+ red circle").
+- **Several references**: the canvas shows equal square tiles in a grid with the size under each; the file name is in the tooltip.
+- **Run summary**: the line under Generate always shows size · steps · texture; what is missing stays on the button.
+- **Phone top bar**: under 480px the status pill shrinks to its coloured dot (details in the tooltip).
 - **Lessons**: prefer one shared component (tooltip, select, button variables) over per-screen fixes; check every change at desktop, 800px and 500px in the browser, since the tests can't see layout.

@@ -150,6 +150,11 @@ if [[ "$profile" == turbo ]]; then
               "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1")
   model_url+=("https://huggingface.co/Comfy-Org/SeedVR2/resolve/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce/diffusion_models/seedvr2_3b_int8_convrot.safetensors?download=true"
               "https://huggingface.co/Comfy-Org/SeedVR2/resolve/a31b4bb015e3c4c5e0f518cfbe071c808e3929ce/vae/seedvr2_ema_vae_fp16.safetensors?download=true")
+  # Mayradai Quality LoRA for Studio's Realistic texture switch (Qwen Research License).
+  model_rel+=("loras/Q2.1_Quality_lora.safetensors")
+  model_size+=(117487296)
+  model_sha+=("f057cb05c9c16e6370d860e5ced8db4f920bd4b6d86435c51b3e3ec92d966dd4")
+  model_url+=("https://huggingface.co/Mayradai/Qwen2.1_quality_lora/resolve/698288b45ee689cc37aa207f1b562e6df431753b/Q2.1_Quality_lora.safetensors?download=true")
 fi
 model_count=${#model_rel[@]}
 

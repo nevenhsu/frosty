@@ -12,7 +12,8 @@ Image 2.1 files and the Turbo LoRA in the same model directory:
 ├── diffusion_models/seedvr2_3b_int8_convrot.safetensors   (Upscale ×2)
 ├── vae/qwen_image_2.1_vae_bf16.safetensors
 ├── vae/seedvr2_ema_vae_fp16.safetensors                   (Upscale ×2)
-└── loras/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors
+├── loras/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors
+└── loras/Q2.1_Quality_lora.safetensors                      (Realistic texture)
 ```
 
 The LoRA is downloaded from the pinned Hugging Face revision
@@ -110,6 +111,23 @@ qualified VRAM fit guarantee for every resolution or reference workload. This
 guide makes no five-times speed promise; verify a small consumer-path image on
 the target machine before relying on Turbo for a workload.
 
+## Realistic texture (Quality LoRA)
+
+The Turbo profile also downloads the Mayradai Qwen-Image 2.1 Quality LoRA
+(117,487,296 bytes, SHA-256
+`f057cb05c9c16e6370d860e5ced8db4f920bd4b6d86435c51b3e3ec92d966dd4`) from
+`Mayradai/Qwen2.1_quality_lora` at revision
+`698288b45ee689cc37aa207f1b562e6df431753b`. Like the base model it is under the
+Qwen Research License: research and evaluation only, no commercial use.
+
+Studio's **Realistic texture** slider (Advanced, 0–1.5, default 1.00; 0 = Off)
+sets its strength after the Turbo LoRA in text-to-image, edit and masked graphs.
+It adds skin, material and food detail; it can also change small content such as
+accessories, so set it to Off when an image must stay closest to the plain Turbo
+result. At 0, or when the file is missing, the adapter removes the node from the
+graph and Studio disables the slider.
+On an M1 Pro 16 GB at 512 px, it changed render time by under 2 %.
+
 ## Upscale ×2 (SeedVR2)
 
 The Turbo profile also downloads SeedVR2 3B INT8 (3,458,259,704 bytes, SHA-256
@@ -148,7 +166,7 @@ ComfyUI installation, use these two commands from the checkout:
 The default Turbo rerun verifies the existing model files and reuses a
 compatible ComfyUI source, `.venv`, settings, and model-path configuration. If
 the base files are already present, the only model downloads are the missing
-Turbo LoRA and the two SeedVR2 upscale files (about 4 GB). Existing model files that fail size or SHA-256 verification stop the
+Turbo LoRA, the two SeedVR2 upscale files and the Quality LoRA (about 4.1 GB). Existing model files that fail size or SHA-256 verification stop the
 rerun before any replacement or network request; inspect the file and rerun
 after correcting it. A valid model symlink is verified through its target.
 

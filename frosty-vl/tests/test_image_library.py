@@ -257,3 +257,70 @@ def test_permanent_delete_removes_cached_thumbnail(tmp_path):
     library.purge_trash(entry["id"])
     assert not thumb.exists()
     assert not (tmp_path / ".frosty-trash" / entry["id"] / "one.png").exists()
+
+
+def test_thumbnails_of_images_deleted_outside_studio_are_dropped(tmp_path):
+    library = ImageLibrary(tmp_path)
+    sample(library, "kept.png")
+    gone = sample(library, "gone.png")
+    trashed = sample(library, "trashed.png")
+    trashed_gone = sample(library, "trashed-gone.png")
+    thumbs = {name: library.thumbnail(name) for name in ["kept.png", "gone.png", "trashed.png", "trashed-gone.png"]}
+    entry = library.move_to_trash(trashed["id"])
+    entry_gone = library.move_to_trash(trashed_gone["id"])
+    # Deleted in Finder: one from the output folder, one from inside Trash.
+    (tmp_path / "gone.png").unlink()
+    (tmp_path / ".frosty-trash" / entry_gone["id"] / "trashed-gone.png").unlink()
+    assert gone["name"] not in [item["name"] for item in library.gallery()["items"]]
+    assert thumbs["kept.png"].exists() and thumbs["trashed.png"].exists()
+    assert not thumbs["gone.png"].exists() and not thumbs["trashed-gone.png"].exists()
+    assert library.trash_thumbnail(entry["id"]) == thumbs["trashed.png"]
+
+
+def test_trash_entry_whose_image_was_deleted_by_hand_leaves_trash(tmp_path):
+    library = ImageLibrary(tmp_path)
+    kept = library.move_to_trash(sample(library, "kept.png")["id"])
+    gone_item = sample(library, "gone.png")
+    thumb = library.thumbnail("gone.png")
+    gone = library.move_to_trash(gone_item["id"])
+    folder = tmp_path / ".frosty-trash" / gone["id"]
+    (folder / "gone.png").unlink()
+    assert [item["id"] for item in library.trash_items()["items"]] == [kept["id"]]
+    assert library.gallery()["trash_count"] == 1
+    assert not (folder / "gone.png.json").exists() and not thumb.exists()
+    assert json.loads((folder / "entry.json").read_text())["state"] == "purged"
+    assert library.restore(kept["id"])["state"] == "restored"
+
+
+def test_settings_of_images_deleted_from_output_folder_are_dropped(tmp_path):
+    library = ImageLibrary(tmp_path)
+    for name in ["kept.png", "gone.png", "gone-too.png"]:
+        sample(library, name)
+    trashed = library.move_to_trash(sample(library, "trashed.png")["id"])
+    others = {"notes.json": '{"prompt": "x", "seed": 1}', "other.png.json": '{"mine": true}',
+              "list.png.json": "[]", "broken.png.json": "{"}
+    for name, text in others.items():
+        (tmp_path / name).write_text(text)
+    (tmp_path / "gone.png").unlink()
+    library.gallery()
+    assert not (tmp_path / "gone.png.json").exists()
+    (tmp_path / "gone-too.png").unlink()
+    library.trash_items()
+    assert not (tmp_path / "gone-too.png.json").exists()
+    assert (tmp_path / "kept.png.json").exists()
+    assert {name: (tmp_path / name).read_text() for name in others} == others
+    assert library.restore(trashed["id"])["state"] == "restored"
+    assert (tmp_path / "trashed.png.json").exists()
+
+
+def test_settings_of_an_interrupted_restore_are_kept(tmp_path):
+    library = ImageLibrary(tmp_path)
+    entry = library.move_to_trash(sample(library)["id"])
+    folder = tmp_path / ".frosty-trash" / entry["id"]
+    # The sidecar moves first; the app stopped before the image followed.
+    (folder / "entry.json").write_text(json.dumps(dict(entry, state="restoring")))
+    (folder / "one.png.json").rename(tmp_path / "one.png.json")
+    library.gallery()
+    library.trash_items()
+    assert (tmp_path / "one.png.json").exists()
+    assert library.restore(entry["id"])["state"] == "restored"

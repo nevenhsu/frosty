@@ -31,7 +31,7 @@ async function studio({url = 'http://localhost/image', health = HEALTH, lang = '
   w.matchMedia = () => ({matches: true, addEventListener() {}});
   w.confirm = () => { throw new Error('native confirm must not be used'); };
   w.HTMLElement.prototype.scrollIntoView = () => {};
-  w.HTMLCanvasElement.prototype.getContext = () => ({clearRect() {}, drawImage() {}, fillRect() {}, getImageData: () => ({data: []})});
+  w.HTMLCanvasElement.prototype.getContext = () => ({clearRect() {}, drawImage() {}, fillRect() {}, getImageData: () => ({data: []}), putImageData() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fill() {}, arc() {}, ellipse() {}});
   let trashed = false;
   w.fetch = async (path, options = {}) => {
     const payload = options.body ? JSON.parse(options.body) : null;
@@ -57,6 +57,13 @@ async function studio({url = 'http://localhost/image', health = HEALTH, lang = '
   await settle(); await settle();
   const $ = selector => w.document.querySelector(selector);
   return {w, $, requests, close: () => w.close()};
+}
+
+// The drop zone (or Add images once there are images) opens Gallery / Upload; choose Gallery.
+function openGalleryPicker($) {
+  const opener = $('#dropzone').hidden ? $('#add-images') : $('#dropzone');
+  opener.click();
+  $('#replace-menu button').click();
 }
 
 test('three languages carry the same keys', () => {
@@ -304,7 +311,14 @@ test('finished jobs and gallery details show the time taken', async () => {
   const {$, w, close} = await studio();
   try {
     w.eval(`state.results=[{id:'r1',wf:state.wf,outputs:[{name:'a.png',width:512,height:512,seed:1}],steps:8,seconds:478.6}];render()`);
-    assert.match($('#results .result-meta span').textContent, /took 7 min 59 s/);
+    assert.match($('#results .result-took').textContent, /took 7 min 59 s/);
+    assert.deepEqual([...w.document.querySelectorAll('#results .result-main .btn')].map(b => b.textContent), ['Regenerate', 'Upscale', 'Download']);
+    assert.equal($('#results .result-main .btn-ice').textContent, 'Regenerate');
+    assert.deepEqual([...w.document.querySelectorAll('#results .result-more .btn')].map(b => b.textContent), ['Edit this', 'Inpaint']);
+    $('#results .result-frame').click();
+    assert.equal($('#preview').hidden, false);
+    assert.match($('#preview-image').src, /\/api\/images\/files\/a\.png$/);
+    assert.equal($('#preview-caption').textContent, '512 × 512 · a.png');
     assert.equal(w.eval('formatDuration(42.4)'), '42 s');
   } finally { close(); }
 });
@@ -322,7 +336,6 @@ test('add buttons are disabled with a tooltip at the image limit', async () => {
     assert.match(add.title, /Limit reached: up to \d+ images/);
     add.click();
     assert.equal(opened, 0);
-    assert.equal($('#add-from-gallery').getAttribute('aria-disabled'), 'true');
     w.eval('state.refs.pop();render()');
     assert.equal(add.getAttribute('aria-disabled'), 'false');
     assert.equal(add.title, '');
@@ -363,7 +376,7 @@ test('intro prompt counts characters for Chinese', async () => {
   } finally { close(); }
 });
 
-test('Cmd/Ctrl+Z undoes painting but leaves text fields alone', async () => {
+test('Cmd/Ctrl+Z undoes and Shift+Cmd+Z / Ctrl+Y redo painting, but leave text fields alone', async () => {
   const {$, w, close} = await studio();
   try {
     w.eval('selectWorkflow("inpaint")');
@@ -373,9 +386,43 @@ test('Cmd/Ctrl+Z undoes painting but leaves text fields alone', async () => {
     const press = (init, target = w.document.body) => target.dispatchEvent(new w.KeyboardEvent('keydown', {key: 'z', bubbles: true, cancelable: true, ...init}));
     assert.equal(press({metaKey: true}), false);
     assert.equal(press({ctrlKey: true}), false);
-    assert.equal(press({metaKey: true, shiftKey: true}), true);
+    assert.equal(press({metaKey: true, shiftKey: true}), false);
+    assert.equal(press({ctrlKey: true, key: 'y'}), false);
+    assert.equal(press({altKey: true, metaKey: true}), true);
     $('#prompt').focus();
     assert.equal(press({metaKey: true}, $('#prompt')), true);
+  } finally { close(); }
+});
+
+test('Mark up offers one prompt chip per kind of mark; undo takes it away', async () => {
+  const {$, w, close} = await studio();
+  try {
+    w.eval('selectWorkflow("markup")');
+    await w.eval('addFiles([{name:"room.png",width:512,height:512}])');
+    const paint = $('#paint');
+    paint.getBoundingClientRect = () => ({left: 0, top: 0, width: 256, height: 256});
+    w.HTMLCanvasElement.prototype.setPointerCapture = () => {};
+    const stroke = (x1, y1, x2, y2) => {
+      for (const [type, x, y] of [['pointerdown', x1, y1], ['pointermove', x2, y2], ['pointerup', x2, y2]])
+        paint.dispatchEvent(new w.MouseEvent(type, {clientX: x, clientY: y, bubbles: true}));
+    };
+    const chips = () => [...$('#insert-chips').children].map(b => b.textContent);
+    w.eval('state.marks = 1'); // jsdom has no pixels to measure
+    paint.dispatchEvent(new w.MouseEvent('pointerdown', {clientX: 10, clientY: 10, bubbles: true}));
+    paint.dispatchEvent(new w.MouseEvent('pointerup', {clientX: 10, clientY: 10, bubbles: true}));
+    assert.equal(w.eval('JSON.stringify(state.markLog)'), '[]', 'a click without a drag draws no circle');
+    stroke(20, 20, 80, 80);
+    w.eval('state.marks = 1; render()');
+    assert.deepEqual(chips(), ['+ red circle']);
+    w.eval('state.color = "#5CC8F0"; state.tool.markup = "arrow"');
+    stroke(100, 100, 150, 120);
+    w.eval('state.marks = 1; render()');
+    assert.deepEqual(chips(), ['+ red circle', '+ blue arrow']);
+    $('#insert-chips').children[1].click();
+    assert.equal($('#prompt').value, 'the blue arrow');
+    $('#undo').click();
+    w.eval('state.marks = 1; render()');
+    assert.deepEqual(chips(), ['+ red circle']);
   } finally { close(); }
 });
 
@@ -384,9 +431,9 @@ test('canvas toolbar has no Upload mask; the Inpaint settings step keeps it', as
   try {
     w.eval('selectWorkflow("inpaint")');
     await w.eval('addFiles([{name:"room.png"}])');
-    assert.equal($('#editor').textContent.includes('Upload mask'), false);
-    assert.equal($('#mask-upload').textContent, 'Upload mask');
-    assert.equal($('#tool-chips').hidden, true);
+    assert.equal($('#editor').querySelector('#mask-upload'), null);
+    assert.equal($('#mask-upload').textContent, 'Upload');
+    assert.equal($('#toolbar-colors').hidden, true);
   } finally { close(); }
 });
 
@@ -417,7 +464,7 @@ test('Brush and Eraser show an outline the size of the stroke; Circle keeps the 
     move();
     const cursor = $('#brush-cursor');
     assert.equal(cursor.hidden, false);
-    assert.equal(cursor.style.width, '40px');
+    assert.equal(cursor.style.width, '20px');
     assert.deepEqual([cursor.style.left, cursor.style.top], ['100px', '80px']);
     assert.equal($('#surface').dataset.cursor, 'sized');
     w.eval('state.tool.inpaint = "eraser"; render()');
@@ -488,7 +535,7 @@ test('picking one image from the Gallery takes one click, no checkbox or confirm
   try {
     w.eval('fetchGalleryRef = async name => ({name, data: "data:" + name, width: 256, height: 256, galleryName: name})');
     w.eval('selectWorkflow("upscale")');
-    $('#add-from-gallery').click();
+    openGalleryPicker($);
     await settle(); await settle();
     assert.equal($('#g-grid').classList.contains('pick-one'), true);
     assert.equal($('#g-grid .card-check'), null);
@@ -499,7 +546,7 @@ test('picking one image from the Gallery takes one click, no checkbox or confirm
     assert.equal(w.eval('JSON.stringify(state.refs.map(r => r.name))'), '["fixture.png"]');
     // Multi-image workflows keep the checkbox picker.
     w.eval('selectWorkflow("edit")');
-    $('#add-from-gallery').click();
+    openGalleryPicker($);
     await settle(); await settle();
     assert.equal($('#g-grid').classList.contains('pick-one'), false);
     assert.notEqual($('#g-grid .card-check'), null);
@@ -564,7 +611,7 @@ test('the workflow dropdown shows sidebar icons and Create / Edit / Enhance grou
   const {$, w, close} = await studio();
   try {
     const trigger = $('#workflow-select').previousElementSibling;
-    assert.equal(trigger.querySelector('use').getAttribute('href'), '#ic-sparkle');
+    assert.equal(trigger.querySelector('use').getAttribute('href'), '#ic-type');
     trigger.click();
     const menu = w.document.querySelector('.select-menu');
     assert.equal(JSON.stringify([...menu.querySelectorAll('.select-group')].map(g => g.textContent)), '["Create","Edit","Enhance"]');
@@ -581,7 +628,7 @@ test('picking several images: each card has a one-click Add that adds it right a
   try {
     w.eval('fetchGalleryRef = async name => ({name, data: "data:" + name, width: 256, height: 256, galleryName: name})');
     w.eval('selectWorkflow("edit")');
-    $('#add-from-gallery').click();
+    openGalleryPicker($);
     await settle(); await settle();
     assert.notEqual($('#g-grid .card-check'), null);
     $('#g-grid .card-hover button.use').click();
@@ -635,5 +682,62 @@ test('Gallery Select all selects every shown image and toggles to Deselect all',
     assert.equal($('#g-select-all').textContent, 'Deselect all');
     $('#g-select-all').click();
     assert.equal(w.eval('gallery.selected.size'), 0);
+  } finally { close(); }
+});
+
+test('Realistic texture is a slider from health: default 1.00, 0 = off, missing file disables it', async () => {
+  const quality = {min: 0, max: 1.5, step: 0.05, default: 1, available: true};
+  const withQuality = {...HEALTH, controls: {...HEALTH.controls, quality}};
+  let {$, w, requests, close} = await studio({health: withQuality});
+  try {
+    assert.equal($('#quality-field').hidden, false);
+    assert.equal($('#quality').value, '1');
+    assert.equal($('#quality-value').value, '1.00');
+    assert.deepEqual([...w.document.querySelectorAll('#quality-stops button')].map(b => b.textContent), ['Off', 'Light', 'Default', 'Strong']);
+    assert.equal(w.document.querySelector('#quality-stops button.on').textContent, 'Default');
+    $('#prompt').value = 'A tiny greenhouse'; $('#auto-enhance').checked = false;
+    $('#quality').value = '0.6'; $('#quality').dispatchEvent(new w.Event('input'));
+    assert.match($('#run-summary').textContent, /Texture 0\.60/);
+    await w.eval('generate()');
+    assert.equal(requests.find(r => r.url === '/api/images/jobs').payload.quality, 0.6);
+    $('#quality-value').value = 'off'; $('#quality-value').dispatchEvent(new w.Event('change'));
+    assert.equal($('#quality').value, '0');
+    assert.equal($('#quality-value').value, 'Off');
+    assert.ok($('#quality-field').classList.contains('is-off'));
+    $('#quality-value').value = '9'; $('#quality-value').dispatchEvent(new w.Event('change'));
+    assert.equal($('#quality').value, '1.5');
+  } finally { close(); }
+  ({$, w, requests, close} = await studio({health: {...HEALTH, controls: {...HEALTH.controls, quality: {...quality, available: false}}}}));
+  try {
+    assert.equal($('#quality').disabled, true);
+    assert.equal($('#quality-missing').hidden, false);
+    $('#prompt').value = 'A tiny greenhouse'; $('#auto-enhance').checked = false;
+    await w.eval('generate()');
+    assert.equal('quality' in requests.find(r => r.url === '/api/images/jobs').payload, false);
+  } finally { close(); }
+  ({$, close} = await studio());
+  try { assert.equal($('#quality-field').hidden, true); } finally { close(); }
+});
+
+test('a click on the layer outside the floating details drawer closes it', async () => {
+  const {$, w, close} = await studio();
+  try {
+    w.eval('route("gallery")');
+    await settle(); await settle();
+    w.eval('openDetails(shownItems()[0].id)');
+    assert.equal($('#g-details').hidden, false);
+    $('#g-details-scrim').click();
+    assert.equal(w.eval('gallery.detail'), null);
+  } finally { close(); }
+});
+
+test('a first health reply without capabilities does not stop the page', async () => {
+  const {$, w, close} = await studio({health: {...HEALTH, ready: false, capabilities: []}});
+  try {
+    assert.equal($('#g-reveal').hidden, true);
+    assert.equal(w.eval('state.capabilities'), null);
+    assert.equal(w.eval('state.health.ready'), false);
+    w.eval(`applyHealth(${JSON.stringify({...HEALTH, capabilities: [...HEALTH.capabilities, 'reveal_folder']})})`);
+    assert.equal($('#g-reveal').hidden, false);
   } finally { close(); }
 });

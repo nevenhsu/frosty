@@ -6,8 +6,14 @@
   const DELAY = 350;
   let tip = null, target = null, timer = 0;
   // A script may set .title again while the element is hovered: take it over and update the bubble.
-  const watcher = new MutationObserver(() => { if (target?.hasAttribute('title')) { claim(target); if (tip) tip.textContent = target.dataset.tip; } });
+  const watcher = new MutationObserver(() => { if (target?.hasAttribute('title')) { claim(target); if (tip) fill(tip, target.dataset.tip); } });
 
+  // "Headline\nDetail": the first line reads as the point, the rest as a muted note.
+  const fill = (tip, text) => {
+    const [head, ...rest] = text.split('\n');
+    tip.textContent = head;
+    if (rest.length) tip.append(Object.assign(document.createElement('span'), {className: 'tooltip-note', textContent: rest.join('\n')}));
+  };
   const source = node => node?.closest?.('[title]:not(svg *), [data-tip]');
   // Take the text out of title (so the native popup stays away) but keep the accessible name.
   const claim = node => {
@@ -32,7 +38,7 @@
     tip = document.createElement('div');
     tip.className = 'tooltip';
     tip.setAttribute('role', 'tooltip');
-    tip.textContent = text;
+    fill(tip, text);
     document.body.append(tip);
     // Below the element by default, above when there's no room; kept inside the window.
     const r = node.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, gap = 6;

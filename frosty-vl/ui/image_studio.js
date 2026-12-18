@@ -53,13 +53,13 @@ function setLang(next) {
 /* ---------------- Workflows ---------------- */
 const WORKFLOWS = [
   // Text to image is the automatic mode: with references it runs as an edit/compose.
-  {id: 't2i', mode: 'generate', group: 'create', icon: 'sparkle', cap: 'text_to_image', images: 'many', optionalImages: true, pill: 'pill.prompt', cta: 'cta.generate'},
+  {id: 't2i', mode: 'generate', group: 'create', icon: 'type', cap: 'text_to_image', images: 'many', optionalImages: true, pill: 'pill.prompt', cta: 'cta.generate'},
   {id: 'trans', mode: 'transparent', group: 'create', icon: 'layers', cap: 'transparent_png', images: 1, optionalImages: true, pill: 'pill.prompt', cta: 'cta.generate'},
-  {id: 'edit', mode: 'edit', group: 'edit', icon: 'copy', cap: 'image_edit', images: 'many', pill: 'pill.edit', cta: 'cta.apply'},
+  {id: 'edit', mode: 'edit', group: 'edit', icon: 'sparkle', cap: 'image_edit', images: 'many', pill: 'pill.edit', cta: 'cta.apply'},
   {id: 'inpaint', mode: 'masked', group: 'edit', icon: 'brush', cap: 'mask_edit', images: 'masked', pill: 'pill.inpaint', cta: 'cta.apply'},
   {id: 'markup', mode: 'annotate', group: 'edit', icon: 'pen-tool', cap: 'annotation_edit', images: 1, pill: 'pill.one', cta: 'cta.apply'},
   {id: 'rmbg', mode: 'extract', group: 'edit', icon: 'scissors', cap: 'subject_extraction', images: 1, pill: 'pill.one', cta: 'cta.rmbg'},
-  {id: 'upscale', mode: 'upscale', group: 'enhance', icon: 'maximize', cap: 'upscale', images: 1, pill: 'pill.mp', cta: 'cta.upscale'},
+  {id: 'upscale', mode: 'upscale', group: 'enhance', icon: 'upscale', cap: 'upscale', images: 1, pill: 'pill.mp', cta: 'cta.upscale'},
 ];
 const WF = Object.fromEntries(WORKFLOWS.map(w => [w.id, w]));
 const STEPS = {
@@ -77,6 +77,8 @@ const wfOfItem = item => MODE_TO_WF[item.mode] || (item.mode === 'auto' && item.
 const RATIOS = {'1:1': [2048, 2048], '4:3': [2400, 1792], '3:4': [1792, 2400], '3:2': [2528, 1696], '2:3': [1696, 2528], '16:9': [2752, 1536], '9:16': [1536, 2752]};
 const SIZE_LABEL = {384: '384', 512: '512', 1024: '1K', 2048: '2K'};
 const MARK_COLORS = [['coral', '#FF6B5E'], ['amber', '#FFC94D'], ['ice', '#5CC8F0']];
+// How the prompt names a mark (English, like "image 1": the model reads it): colour word + shape word.
+const MARK_WORDS = {'#FF6B5E': 'red', '#FFC94D': 'yellow', '#5CC8F0': 'blue', circle: 'circle', arrow: 'arrow', pen: 'line'};
 const PRESETS = [
   {key: 'preset.greenhouse', img: 'preset_greenhouse', ratio: '1:1', colors: ['#24505E', '#E09A55'], prompt: 'A tiny greenhouse on a floating island, misty pines below, warm amber windows, dreamlike photography'},
   {key: 'preset.fox', img: 'preset_fox', ratio: '4:3', colors: ['#2E3D4A', '#7DB8D4'], prompt: 'A sculptural chrome fox on a pale blue plinth, soft studio light, editorial product photograph'},
@@ -89,7 +91,7 @@ const state = {
   controlsInitialized: false, enhancementReady: false, dwmEnabled: false, dwmInitialized: false, dwmTouched: false,
   refs: [], refsVersion: 0, ratio: '1:1', resolution: 512, fileTarget: 'source',
   job: null, jobMeta: null, jobKind: 'image', results: [], lastError: null, enhancement: null, inputVersion: 0, submittedVersion: -1,
-  tool: {inpaint: 'brush', markup: 'circle'}, color: MARK_COLORS[0][1], painted: 0, marks: 0, paintRef: null, undo: [],
+  tool: {inpaint: 'brush', markup: 'circle'}, size: {inpaint: 20, markup: 10}, color: MARK_COLORS[0][1], painted: 0, marks: 0, markLog: [], paintRef: null, undo: [], redo: [],
   memory: null, nextHealthAt: 0, introSeen: new Set(),
 };
 
@@ -267,18 +269,14 @@ function updateCTA() {
 
   if (mode === 'offline') summaryText = t('sum.waiting', {s: Math.max(0, Math.ceil((state.nextHealthAt - Date.now()) / 1000))});
   else if (state.wf === 'upscale') { const px = maxPixels(); summaryText = px ? t('up.limit_summary', {px: px.toLocaleString('en-US'), s: Math.round(Math.sqrt(px))}) : ''; }
-  else if (mode === 'needed' && wf.images !== 0 && !wf.optionalImages) {
-    const items = [['sum.image', !!state.refs.length]];
-    if (state.wf === 'inpaint') items.push(['sum.paint', state.painted > 0]);
-    if (STEPS[state.wf].includes('prompt')) items.push(['sum.prompt', !!promptText()]);
-    if (state.wf === 'rmbg') items.push(['sum.subject', !!$('#subject').value.trim()]);
-    summaryText = items.map(([key, ok]) => `${t(key)} ${ok ? '✓' : '—'}`).join(' · ');
-  } else {
+  else {
+    // Always the settings this run will use; what is missing is already on the button.
     const parts = [];
     if (sizeFollowsReference() || state.wf === 'rmbg' || (wf.images !== 0 && !STEPS[state.wf].includes('size'))) { const [w, h] = sizeFollowsReference() ? referenceOutputSize() : [state.refs[0]?.width, state.refs[0]?.height]; parts.push(state.refs[0] ? t('sum.size', {w, h}) : t('sum.follows')); }
     else { const [w, h] = dimensions(); parts.push(t('sum.size', {w, h})); }
     if (state.wf === 'rmbg' || state.wf === 'trans') parts.push(t('sum.transparent'));
     else parts.push(t('sum.steps', {n: $('#steps').value}));
+    if (qualityUsable()) parts.push(t('sum.texture', {v: qualityText(Number($('#quality').value))}));
     const count = Number($('#count').value);
     if (count > 1) parts.push(t('sum.images', {n: count}));
     summaryText = parts.join(' · ');
@@ -381,7 +379,7 @@ function renderSettings() {
     const extra = state.refs.slice(1), max = Math.max(0, refLimit() - 1);
     setStep('extra', {done: extra.length > 0, note: `${t('note.optional')} · ${t('note.up_to', {max})}`});
     renderSlots($('#extra-slots'), extra, 1);
-    $('#add-extra').hidden = !state.refs.length || extra.length >= max;
+    $('.extra-add').hidden = !state.refs.length || extra.length >= max;
   }
   renderSizeStep(onlyMissing);
   renderUpscaleStep();
@@ -416,16 +414,13 @@ function renderSource(missing, onlyMissing) {
   $('#file-input').multiple = !single;
   renderSlots($('#slots'), shown, 0, {single, badges: ['edit', 't2i'].includes(state.wf), overFrom: wf.images === 'many' ? limit : 1});
   // Background refreshes rebuild the slots; keep an open Replace menu open.
-  if (replaceMenuFor != null) { const button = $$('#slots [aria-haspopup="menu"]')[replaceMenuFor]; if (button) openReplaceMenu(button, replaceMenuFor, false); else replaceMenuFor = null; }
-  $('#source-actions').hidden = single ? !!shown.length : false;
-  // At the limit the add buttons stay visible but disabled, with the reason as a tooltip.
+  if (typeof replaceMenuFor === 'number') { const button = $$('#slots [aria-haspopup="menu"]')[replaceMenuFor]; if (button) openReplaceMenu(button, replaceMenuFor, false); else replaceMenuFor = null; }
+  // Empty: the drop zone is the way in. With images: Add images (several) or each slot's Replace (one).
+  $('#source-actions').hidden = single || !shown.length;
+  // At the limit Add images stays visible but disabled, with the reason as a tooltip.
   const full = !single && refs.length >= limit;
-  $('#add-images').hidden = single || !shown.length;
-  $('#add-from-gallery').hidden = single ? !!shown.length : false;
-  for (const button of [$('#add-images'), $('#add-from-gallery')]) {
-    button.setAttribute('aria-disabled', String(full));
-    button.title = full ? t('source.full', {max: limit}) : '';
-  }
+  $('#add-images').setAttribute('aria-disabled', String(full));
+  $('#add-images').title = full ? t('source.full', {max: limit}) : '';
   // Upscale pixel meter
   const ref = refs[0], px = ref ? ref.width * ref.height : 0, limitPx = maxPixels();
   $('#pixels').hidden = !(state.wf === 'upscale' && ref && limitPx);
@@ -459,7 +454,7 @@ function renderSlots(root, refs, offset, {single = false, badges = offset > 0, o
         const [moved] = state.refs.splice(from, 1); state.refs.splice(index, 0, moved); referencesChanged();
       });
     }
-    const thumb = el('img', {src: ref.thumb || ref.data, alt: '', tabindex: '0', title: t('source.preview'), onclick: () => previewRef(ref, index), onkeydown: e => { if (e.key === 'Enter') previewRef(ref, index); }});
+    const thumb = el('img', {src: ref.thumb || ref.data, alt: '', tabindex: '0', 'aria-label': t('source.preview'), onclick: () => previewRef(ref, index), onkeydown: e => { if (e.key === 'Enter') previewRef(ref, index); }});
     const sub = state.wf === 'upscale' ? `${ref.width} × ${ref.height} · ${megapixels(ref.width * ref.height)} MP` : `${ref.width} × ${ref.height}`;
     item.append(thumb, el('div', {class: 'slot-text'}, el('b', {text: ref.name, title: ref.name}), el('span', {text: sub})));
     if (badges) item.append(el('span', {class: 'img-badge', text: 'image ' + (index + 1)}));
@@ -470,6 +465,11 @@ function renderSlots(root, refs, offset, {single = false, badges = offset > 0, o
 }
 function renderInsertChips() {
   const root = $('#insert-chips');
+  // Mark up: one chip per kind of mark drawn ("+ red circle" inserts "the red circle").
+  if (state.wf === 'markup') {
+    root.replaceChildren(...(state.marks > 0 ? state.markLog : []).map(mark => el('button', {type: 'button', class: 'chip', text: '+ ' + mark, onclick: () => insertAtCursor($('#prompt'), 'the ' + mark)})));
+    return;
+  }
   const show = ['edit', 't2i'].includes(state.wf) && state.refs.length > 1 || state.wf === 'inpaint' && state.refs.length > 1;
   root.replaceChildren(...(show ? state.refs.slice(0, refLimit()).map((_, i) => el('button', {type: 'button', class: 'chip', text: t('insert', {n: i + 1}), onclick: () => insertAtCursor($('#prompt'), `image ${i + 1}`)})) : []));
 }
@@ -483,6 +483,8 @@ function insertAtCursor(field, text) {
   field.dispatchEvent(new Event('input', {bubbles: true}));
 }
 function renderPaintStep(onlyMissing) {
+  // Lives in Advanced, so it must hide even for workflows that have no paint step.
+  $('#preserve-row').hidden = state.wf !== 'inpaint';
   if (!STEPS[state.wf].includes('paint')) return;
   const inpaint = state.wf === 'inpaint', hasImage = !!state.refs.length;
   $('#paint-title').textContent = t(inpaint ? 'paint.inpaint' : 'paint.markup');
@@ -490,17 +492,20 @@ function renderPaintStep(onlyMissing) {
   setStep('paint', {done: hasImage && done, missing: onlyMissing === 'paint', note: inpaint ? (state.painted > 0 ? t('note.painted', {p: Math.max(1, Math.round(state.painted * 100))}) : t('note.required')) : t('note.optional'), noteWarn: onlyMissing === 'paint'});
   $('#paint-empty').hidden = hasImage;
   $('#paint-controls').hidden = !hasImage;
-  $('#preserve-row').hidden = !inpaint;
-  // Inpaint: the tools live on the canvas; here only a live mask preview and the upload button.
-  $('#mask-summary').hidden = !inpaint;
-  $('#tool-chips').hidden = inpaint;
-  if (inpaint) {
-    $('#mask-status').textContent = t(state.painted > 0 ? 'paint.mask_painted' : 'paint.mask_empty');
-    if (hasImage) $('#mask-tip').textContent = t('paint.mask_tip', {w: state.refs[0].width, h: state.refs[0].height});
-    drawMaskThumb();
-  } else renderTools($('#tool-chips'), 'chip');
-  $('#color-chips').hidden = inpaint;
-  if (!inpaint) $('#color-chips').replaceChildren(...MARK_COLORS.map(([name, value]) => el('button', {type: 'button', class: 'swatch', style: `background:${value}`, title: t('color.' + name), 'aria-label': t('color.' + name), 'aria-pressed': String(state.color === value), onclick: () => { state.color = value; render(); }})));
+  // The tools live on the canvas. Here: a live preview (Inpaint: the black-and-white mask, with upload; Mark up: the marked image).
+  $('#mask-key').hidden = !inpaint;
+  $('#mask-upload').hidden = !inpaint;
+  $('#mask-status').textContent = inpaint ? t(state.painted > 0 ? 'paint.mask_painted' : 'paint.mask_empty') : t(state.marks > 0 ? 'paint.marks_done' : 'paint.marks_empty');
+  if (inpaint) drawMaskThumb(); else drawMarkThumb();
+}
+// Mark up: the image with the marks on top, as the model will see it.
+function drawMarkThumb() {
+  const thumb = $('#mask-thumb'), image = $('#editor-image');
+  if (!paint.width || !image.naturalWidth) return;
+  const w = 144, h = Math.max(1, Math.round(w * paint.height / paint.width));
+  if (thumb.width !== w || thumb.height !== h) { thumb.width = w; thumb.height = h; }
+  const c = thumb.getContext('2d');
+  c.clearRect(0, 0, w, h); c.drawImage(image, 0, 0, w, h); c.drawImage(paint, 0, 0, w, h);
 }
 // Black-and-white copy of the painted mask, the same way the engine reads it (white = change).
 function drawMaskThumb() {
@@ -515,10 +520,10 @@ function drawMaskThumb() {
   c.globalCompositeOperation = 'source-over';
 }
 function toolsFor(wfId) { return wfId === 'inpaint' ? [['brush', 'brush'], ['circle', 'circle'], ['eraser', 'eraser']] : [['circle', 'circle'], ['arrow', 'arrow'], ['pen', 'pencil']]; }
-function renderTools(root, className) {
+function renderTools(root) {
   const current = state.tool[state.wf];
-  root.replaceChildren(...toolsFor(state.wf).map(([tool, ic]) => el('button', {type: 'button', class: className, 'aria-pressed': String(current === tool), onclick: () => { state.tool[state.wf] = tool; render(); }},
-    className === 'tool' ? icon(ic) : null, el('span', {text: t('tool.' + tool)}))));
+  root.replaceChildren(...toolsFor(state.wf).map(([tool, ic]) => el('button', {type: 'button', class: 'tool', title: t('tool.' + tool), 'aria-pressed': String(current === tool), onclick: () => { state.tool[state.wf] = tool; render(); }},
+    icon(ic), el('span', {text: t('tool.' + tool)}))));
 }
 function renderSizeStep(onlyMissing) {
   if ($('[data-step="size"]').hidden) return;
@@ -561,6 +566,37 @@ function renderUpscaleStep() {
     el('dt', {text: t('up.output', {s})}), el('dd', {class: 'ice', text: `${sw * s} × ${sh * s}`}),
     el('dt', {text: t('up.time')}), el('dd', {text: t('up.minutes', {n: minutes})}));
 }
+/* ---------------- Realistic texture (Quality LoRA strength; 0 = off) ---------------- */
+const QUALITY_STOPS = [[0, 'adv.quality_off'], [0.5, 'adv.quality_light'], [1, 'adv.quality_default'], [1.5, 'adv.quality_strong']];
+function qualityControl() { const q = controls().quality; return q && typeof q === 'object' ? q : null; }
+function qualityUsable() { const q = qualityControl(); return !!q && q.available !== false && STEPS[state.wf].includes('advanced'); }
+const qualityText = v => v > 0 ? v.toFixed(2) : t('adv.quality_off');
+function setQuality(value) {
+  const input = $('#quality'), min = Number(input.min), max = Number(input.max), step = Number(input.step) || 0.05;
+  const v = Math.min(max, Math.max(min, Math.round(Number(value) / step) * step));
+  if (Number.isFinite(v)) input.value = String(Number(v.toFixed(2)));
+  renderSettings();
+}
+function renderQuality() {
+  const q = qualityControl(), field = $('#quality-field');
+  field.hidden = !q;
+  if (!q) return;
+  const input = $('#quality'), box = $('#quality-value'), min = Number(input.min), max = Number(input.max) || 1;
+  const v = Number(input.value), missing = q.available === false, at = x => `calc(8px + (100% - 16px) * ${(x - min) / (max - min)})`;
+  input.disabled = missing; box.hidden = missing;
+  $('#quality-missing').hidden = !missing; $('#quality-stops').hidden = missing;
+  field.classList.toggle('is-off', v === 0);
+  input.style.setProperty('--f', String(missing ? 0 : (v - min) / (max - min)));
+  const stops = QUALITY_STOPS.filter(([x]) => x >= min && x <= max);
+  input.style.setProperty('--ticks', stops.filter(([x]) => x > min && x < max)
+    .map(([x]) => `linear-gradient(rgba(143,165,181,.5),rgba(143,165,181,.5)) calc(${at(x)} - 1px) 50%/2px 8px no-repeat`).join(',') || 'none');
+  input.setAttribute('aria-valuetext', qualityText(v));
+  if (document.activeElement !== box) box.value = qualityText(v);
+  $('#quality-stops').replaceChildren(...stops.map(([x, key], i) => el('button', {type: 'button', tabindex: '-1',
+    class: Math.abs(v - x) < 1e-6 ? 'on' : '', style: `left:${i === 0 ? '0' : i === stops.length - 1 ? '100%' : at(x)}`,
+    text: t(key), onclick: () => setQuality(x)})));
+}
+
 function renderAdvanced() {
   if ($('[data-step="advanced"]').hidden) return;
   const c = controls(), seed = $('#seed').value.trim(), count = Number($('#count').value);
@@ -569,17 +605,13 @@ function renderAdvanced() {
   parts.push(seed ? t('adv.seed_n', {s: seed}) : t('adv.random'));
   setStep('advanced', {note: parts.join(' · ')});
   $('#seed').placeholder = t('adv.seed_ph');
+  renderQuality();
   $('#ref-detail-field').hidden = !(c.reference_resolution && usesRefs());
   $('#kv-row').hidden = !(c.kv_cache && usesRefs());
   $('#dwm-field').hidden = !state.dwmEnabled;
   const guidance = c.guidance || {}, locked = guidance.min != null && guidance.max != null && guidance.min === guidance.max;
   $('#guidance-field').hidden = locked;
   $('#negative-field').hidden = c.negative_prompt === false;
-  const lockParts = [];
-  if (locked) lockParts.push(t('lock.guidance', {v: guidance.min}));
-  if (c.negative_prompt === false) lockParts.push(t('lock.negative'));
-  $('#locked-notice').hidden = !lockParts.length;
-  $('#locked-text').textContent = lockParts.join(' · ') + (state.health?.profile === 'turbo' && lockParts.length ? ' (Turbo)' : '');
   const sizeStep = STEPS[state.wf].includes('size') && !sizeFollowsReference();
   $('#custom-size-row').hidden = !sizeStep;
   $('#auto-ratio-row').hidden = !(sizeStep && state.enhancementReady && ['t2i', 'trans'].includes(state.wf));
@@ -671,11 +703,13 @@ function renderSourceView() {
   if (renderedSourceKey === key) return;
   renderedSourceKey = key;
   const root = $('#source-view'), refs = ['edit', 't2i'].includes(state.wf) ? state.refs : state.refs.slice(0, 1);
-  root.classList.toggle('multi', refs.length > 1);
-  root.replaceChildren(...refs.map((ref, i) => el('figure', {},
+  const multi = refs.length > 1;
+  root.classList.toggle('multi', multi);
+  // With several images the caption is just the size; the file name stays in the tooltip.
+  root.replaceChildren(...refs.map((ref, i) => el('figure', {title: multi ? ref.name : null},
     el('img', {src: ref.data, alt: ref.name, class: 'checker', decoding: 'async'}),
     ['edit', 't2i'].includes(state.wf) ? el('span', {class: 'img-badge', text: 'image ' + (i + 1)}) : null,
-    el('figcaption', {text: `${ref.name} · ${ref.width} × ${ref.height}`}))));
+    el('figcaption', {text: multi ? `${ref.width} × ${ref.height}` : `${ref.name} · ${ref.width} × ${ref.height}`}))));
 }
 function renderUpscaleView() {
   const ref = state.refs[0], over = overLimit(), [w, h] = over ? shrinkTarget() : [ref.width, ref.height], s = upscaleScale();
@@ -716,10 +750,17 @@ function resultCard(output, index, result) {
   const transparent = ['trans', 'rmbg'].includes(result.wf);
   const url = '/api/images/files/' + encodeURIComponent(output.name);
   const image = el('img', {src: url, alt: result.prompt || '', decoding: 'async', width: output.width || null, height: output.height || null});
-  const frame = el('div', {class: 'result-frame checker'}, image);
+  const caption = [output.width && t('sum.size', {w: output.width, h: output.height}), output.name].filter(Boolean).join(' · ');
+  const preview = () => openPreview(url, caption);
+  const frame = el('div', {class: 'result-frame checker zoomable', role: 'button', tabindex: '0', 'aria-label': t('source.preview'),
+    onclick: preview, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); preview(); } }}, image);
   const top = el('div', {class: 'result-meta'},
     el('b', {text: result.outputs.length > 1 ? t('result.n', {n: index + 1, total: result.outputs.length}) : t('result.one')}),
-    el('span', {text: [output.width && t('result.meta', {w: output.width, h: output.height, seed: output.seed ?? '—'}), result.steps && result.wf !== 'upscale' && t('result.steps', {n: result.steps}), result.seconds > 0 && t('result.took', {t: formatDuration(result.seconds)})].filter(Boolean).join(' · ')}));
+    result.seconds > 0 ? el('span', {class: 'result-took', text: t('result.took', {t: formatDuration(result.seconds)})}) : null);
+  const specs = [output.width && t('sum.size', {w: output.width, h: output.height}), output.seed != null && t('result.seed', {seed: output.seed}),
+    result.steps && result.wf !== 'upscale' && t('result.steps', {n: result.steps}),
+    result.quality != null && result.wf !== 'upscale' && t('sum.texture', {v: qualityText(result.quality)})].filter(Boolean);
+  const specList = el('p', {class: 'result-specs'}, ...specs.map(text => el('span', {text})));
   const card = el('article', {class: 'result', 'data-name': output.name});
   if (result.wf === 'rmbg' && result.source) {
     // Split view: drag the divider to compare original and cutout.
@@ -742,13 +783,19 @@ function resultCard(output, index, result) {
       bg.append(el('button', {type: 'button', 'aria-pressed': String(value === 'checker'), text: t(key), onclick: event => { frame.classList.toggle('bg-dark', value === 'dark'); frame.classList.toggle('bg-light', value === 'light'); for (const b of bg.children) b.setAttribute('aria-pressed', String(b === event.currentTarget)); }}));
     top.append(bg);
   }
-  const actions = el('div', {class: 'row-actions'},
-    el('a', {class: 'btn' + (result.wf === 'rmbg' ? ' btn-ice' : ''), href: url, download: output.name, text: t(transparent ? 'common.download_png' : 'common.download')}),
-    ['t2i', 'trans'].includes(result.wf) ? el('button', {type: 'button', class: 'btn', text: t('act.generate_again'), onclick: () => generate()}) : null,
-    el('button', {type: 'button', class: 'btn btn-ice', text: t('act.edit'), onclick: () => openWithImage('edit', output.name)}),
-    workflowAvailable(WF.inpaint) && result.wf !== 'rmbg' ? el('button', {type: 'button', class: 'btn', text: t('wf.inpaint.title'), onclick: () => openWithImage('inpaint', output.name)}) : null,
-    canUpscale(output) ? el('button', {type: 'button', class: 'btn', text: t('wf.upscale.title'), onclick: () => openWithImage('upscale', output.name)}) : null);
-  card.append(top, actions);
+  // Row 1: Regenerate · Upscale · Download (the first is primary). Row 2: Edit this · Inpaint (ghost).
+  const action = (tag, cls, ic, key, props) => el(tag, {class: 'btn' + (cls ? ' ' + cls : ''), ...props}, icon(ic), el('span', {text: t(key)}));
+  const again = ['t2i', 'trans'].includes(result.wf);
+  const main = [
+    again ? action('button', 'btn-ice', 'dice', 'act.regenerate', {type: 'button', onclick: () => generate()}) : null,
+    canUpscale(output) ? action('button', 'result-icon', 'upscale', 'wf.upscale.title', {type: 'button', title: t('wf.upscale.title'), 'aria-label': t('wf.upscale.title'), onclick: () => openWithImage('upscale', output.name)}) : null,
+    action('a', (again ? '' : 'btn-ice') + ' result-icon', 'download', transparent ? 'common.download_png' : 'common.download',
+      {href: url, download: output.name, title: t(transparent ? 'common.download_png' : 'common.download'), 'aria-label': t(transparent ? 'common.download_png' : 'common.download')})];
+  const more = [
+    action('button', 'btn-ghost btn-sm', 'sparkle', 'act.edit', {type: 'button', onclick: () => openWithImage('edit', output.name)}),
+    workflowAvailable(WF.inpaint) && result.wf !== 'rmbg' ? action('button', 'btn-ghost btn-sm', 'brush', 'wf.inpaint.title', {type: 'button', onclick: () => openWithImage('inpaint', output.name)}) : null];
+  const actions = el('div', {class: 'result-actions'}, el('div', {class: 'result-main'}, ...main.filter(Boolean)), el('div', {class: 'result-more'}, ...more.filter(Boolean)));
+  card.append(top, specList, actions);
   return card;
 }
 function canUpscale(item) { return workflowAvailable(WF.upscale) && !!state.capabilities?.has('upscale'); }
@@ -769,22 +816,31 @@ function renderEditor() {
     $('#editor-image').src = ref.data;
     paint.width = ref.width; paint.height = ref.height;
     ctx.clearRect(0, 0, paint.width, paint.height);
-    state.painted = 0; state.marks = 0; state.undo = []; maskError();
+    state.painted = 0; state.marks = 0; state.markLog = []; state.undo = []; state.redo = []; maskError();
   }
   $('#editor').dataset.mode = inpaint ? 'masked' : 'annotate';
-  renderTools($('#toolbar-tools'), 'tool');
+  renderTools($('#toolbar-tools'));
+  $('#toolbar-colors').hidden = $('#colors-sep').hidden = inpaint;
+  if (!inpaint) $('#toolbar-colors').replaceChildren(...MARK_COLORS.map(([name, value]) => el('button', {type: 'button', class: 'tool tool-icon tool-swatch', title: t('color.' + name), 'aria-label': t('color.' + name), 'aria-pressed': String(state.color === value), onclick: () => { state.color = value; render(); }},
+    el('i', {style: `background:${value}`}))));
   syncCursorMode();
   $('#undo').disabled = !state.undo.length;
+  $('#redo').disabled = !state.redo.length;
+  $('#clear-paint').disabled = !(inpaint ? state.painted > 0 : state.marks > 0);
+  // One slider, a size per workflow: Inpaint starts at 20, Mark up at 10.
+  $('#brush-size').value = state.size[state.wf];
   $('#brush-size-value').textContent = $('#brush-size').value;
+  $('#undo').title = t('paint.undo') + '\n⌘Z / Ctrl+Z';
+  $('#redo').title = t('paint.redo') + '\n⇧⌘Z / Ctrl+Y';
   $('.tool-size').hidden = !inpaint && state.tool.markup !== 'pen' && state.tool.markup !== 'circle' && state.tool.markup !== 'arrow';
   $('#editor-caption').textContent = inpaint
-    ? state.painted > 0 ? t($('#preserve').checked ? 'caption.inpaint' : 'caption.inpaint_free', {p: Math.max(1, Math.round(state.painted * 100))}) : t('caption.inpaint_empty')
+    ? state.painted > 0 ? t('caption.inpaint', {p: Math.max(1, Math.round(state.painted * 100))}) : t('caption.inpaint_empty')
     : t('caption.markup');
 }
 function canvasPoint(event) { const box = paint.getBoundingClientRect(); return {x: (event.clientX - box.left) * paint.width / box.width, y: (event.clientY - box.top) * paint.height / box.height}; }
 function brushWidth() { return Number($('#brush-size').value) * paint.width / Math.max(paint.getBoundingClientRect().width, 1); }
-// Line width in canvas pixels for the current workflow (marks are thinner than mask strokes).
-function strokeWidth() { return state.wf === 'inpaint' ? brushWidth() : Math.max(3, brushWidth() / 4); }
+// Line width in canvas pixels, the same for Inpaint and Mark up: half the Size value in screen pixels (Size 20 = 10px).
+function strokeWidth() { return Math.max(1, brushWidth() / 2); }
 // Tools whose stroke width is the Size value: they get the brush outline instead of a crosshair.
 function sizedTool() { const tool = state.tool[state.wf]; return state.wf === 'inpaint' ? tool === 'brush' || tool === 'eraser' : tool === 'pen'; }
 var cursorTimer = 0; // var: render() can run before this line
@@ -809,8 +865,8 @@ function drawArrow(from, to) {
 paint.addEventListener('pointerdown', event => {
   event.preventDefault(); paint.setPointerCapture(event.pointerId);
   const tool = state.tool[state.wf], inpaint = state.wf === 'inpaint';
-  state.undo.push(ctx.getImageData(0, 0, paint.width, paint.height)); if (state.undo.length > 10) state.undo.shift();
-  drawing = {tool, start: canvasPoint(event), snapshot: state.undo[state.undo.length - 1]};
+  pushUndo();
+  drawing = {tool, start: canvasPoint(event), snapshot: state.undo[state.undo.length - 1].data};
   ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
   ctx.strokeStyle = ctx.fillStyle = inpaint ? 'rgb(255,85,100)' : state.color;
   ctx.lineWidth = strokeWidth();
@@ -823,6 +879,7 @@ paint.addEventListener('pointerdown', event => {
 paint.addEventListener('pointermove', event => {
   if (event.pointerType !== 'touch') { const box = paint.getBoundingClientRect(); clearTimeout(cursorTimer); showBrushCursor(event.clientX - box.left, event.clientY - box.top); }
   if (!drawing) return;
+  drawing.moved = true;
   const p = canvasPoint(event), {tool, start} = drawing;
   if (tool === 'circle' || tool === 'arrow') {
     ctx.putImageData(drawing.snapshot, 0, 0);
@@ -831,7 +888,10 @@ paint.addEventListener('pointermove', event => {
     state.wf === 'inpaint' ? ctx.fill() : ctx.stroke();
   } else { ctx.lineTo(p.x, p.y); ctx.stroke(); }
 });
-const endStroke = () => { if (!drawing) return; drawing = null; ctx.globalCompositeOperation = 'source-over'; measurePaint(); render(); };
+const endStroke = () => {
+  if (!drawing) return;
+  if (state.wf === 'markup' && (drawing.moved || drawing.tool === 'pen')) { const mark = `${MARK_WORDS[state.color]} ${MARK_WORDS[drawing.tool]}`; if (!state.markLog.includes(mark)) state.markLog.push(mark); }
+  drawing = null; ctx.globalCompositeOperation = 'source-over'; measurePaint(); render(); };
 paint.addEventListener('pointerup', endStroke);
 paint.addEventListener('pointercancel', endStroke);
 paint.addEventListener('pointerleave', () => { $('#brush-cursor').hidden = true; });
@@ -843,10 +903,21 @@ function measurePaint() {
   const share = total ? hit / total : 0;
   if (state.wf === 'inpaint') state.painted = share; else state.marks = share > 0 ? 1 : 0;
 }
-function clearPaint() { ctx.clearRect(0, 0, paint.width, paint.height); state.painted = 0; state.marks = 0; }
-$('#undo').onclick = () => { const snapshot = state.undo.pop(); if (snapshot) { ctx.putImageData(snapshot, 0, 0); measurePaint(); render(); } };
-$('#clear-paint').onclick = () => { state.undo.push(ctx.getImageData(0, 0, paint.width, paint.height)); clearPaint(); render(); };
+function clearPaint() { ctx.clearRect(0, 0, paint.width, paint.height); state.painted = 0; state.marks = 0; state.markLog = []; }
+function snapshotPaint() { return {data: ctx.getImageData(0, 0, paint.width, paint.height), marks: [...state.markLog]}; }
+function pushUndo() { state.undo.push(snapshotPaint()); if (state.undo.length > 10) state.undo.shift(); state.redo = []; }
+// Undo and Redo move one snapshot between the two stacks, keeping the current layer on the other side.
+function stepHistory(from, to) {
+  const snapshot = from.pop(); if (!snapshot) return;
+  to.push(snapshotPaint());
+  ctx.putImageData(snapshot.data, 0, 0); state.markLog = snapshot.marks; measurePaint(); render();
+}
+$('#editor-image').addEventListener('load', () => { if (state.wf === 'markup') drawMarkThumb(); });
+$('#undo').onclick = () => stepHistory(state.undo, state.redo);
+$('#redo').onclick = () => stepHistory(state.redo, state.undo);
+$('#clear-paint').onclick = () => { pushUndo(); clearPaint(); render(); };
 $('#brush-size').oninput = () => {
+  state.size[state.wf] = Number($('#brush-size').value);
   $('#brush-size-value').textContent = $('#brush-size').value;
   // Preview the new size in the middle of the image while the slider moves.
   const box = paint.getBoundingClientRect();
@@ -862,7 +933,7 @@ $('#mask-input').onchange = async event => {
   try {
     const image = await loadImage(url);
     if (image.naturalWidth !== paint.width || image.naturalHeight !== paint.height) throw new Error(t('err.mask_size', {w: paint.width, h: paint.height, iw: image.naturalWidth, ih: image.naturalHeight}));
-    state.undo.push(ctx.getImageData(0, 0, paint.width, paint.height));
+    pushUndo();
     ctx.clearRect(0, 0, paint.width, paint.height); ctx.drawImage(image, 0, 0);
     const pixels = ctx.getImageData(0, 0, paint.width, paint.height);
     for (let i = 0; i < pixels.data.length; i += 4) { const v = pixels.data[i]; pixels.data[i] = 255; pixels.data[i + 1] = 85; pixels.data[i + 2] = 100; pixels.data[i + 3] = v; }
@@ -933,12 +1004,13 @@ async function generate(enhance = false, options = {}) {
     if (c.kv_cache && images.length) payload.use_kv_cache = $('#kv-cache').checked;
     if (c.reference_resolution && images.length) payload.reference_resolution = Number($('#reference-detail').value);
     if (state.dwmEnabled) payload.dwm_scale = Number($('#dwm-scale').value);
+    if (qualityUsable()) payload.quality = Number($('#quality').value);
     if (state.wf === 'inpaint') { payload.mask_b64 = maskData(); payload.preserve_unmasked = $('#preserve').checked; }
     state.submittedVersion = state.inputVersion;
     state.lastError = null;
     const job = await postJSON(enhance ? '/api/images/enhance' : '/api/images/jobs', payload);
     startJob(job.id, enhance ? 'enhance' : 'image', {
-      wf: state.wf, prompt, images: payload.n, steps: payload.num_inference_steps,
+      wf: state.wf, prompt, images: payload.n, steps: payload.num_inference_steps, quality: payload.quality,
       resolution: options.resolution ?? state.resolution, sized: STEPS[state.wf].includes('size') && !sizeFollowsReference() && !customSize(),
       source: state.wf === 'rmbg' ? state.refs[0]?.data : null});
   } catch (error) { formError(error.message); render(); }
@@ -1040,7 +1112,7 @@ function finishJob(job) {
   if (job.status === 'cancelled') toast(t('toast.cancelled'));
   if (job.outputs?.length) {
     state.results = state.results.filter(r => r.wf !== meta.wf);
-    state.results.push({id: job.id || String(Date.now()), wf: meta.wf, outputs: job.outputs, prompt: meta.prompt, steps: meta.steps, source: meta.source, seconds: job.seconds});
+    state.results.push({id: job.id || String(Date.now()), wf: meta.wf, outputs: job.outputs, prompt: meta.prompt, steps: meta.steps, quality: meta.quality, source: meta.source, seconds: job.seconds});
     toast(job.outputs.length === 1 ? t('toast.saved', {n: 1}) : t('toast.saved_many', {n: job.outputs.length}), {label: t('toast.open_gallery'), action: () => route('gallery')});
   }
   if (job.status === 'done' && job.enhancement) showEnhancement(job.enhancement, kind === 'image');
@@ -1090,6 +1162,7 @@ function applyHealth(h) {
   if (!knows && state.health) { state.health = {...state.health, error: h.error}; return; }
   state.health = h;
   state.capabilities = knows ? new Set(h.capabilities || ['text_to_image', 'image_edit', 'multi_reference', 'transparent_png', 'transparent_edit', 'subject_extraction', 'mask_edit', 'annotation_edit']) : null;
+  $('#g-reveal').hidden = !state.capabilities?.has('reveal_folder');
   state.controls = knows ? h.controls || {} : {};
   if (!knows) return;
   const c = state.controls;
@@ -1109,6 +1182,11 @@ function applyHealth(h) {
       if (Number.isFinite(Number(guidance.default))) $('#guidance').value = String(guidance.default);
     }
     if (c.negative_prompt === false) $('#negative').value = '';
+    const quality = c.quality;
+    if (quality && typeof quality === 'object') {
+      for (const key of ['min', 'max', 'step']) if (Number.isFinite(Number(quality[key]))) $('#quality')[key] = String(quality[key]);
+      if (Number.isFinite(Number(quality.default))) $('#quality').value = String(quality.default);
+    }
     state.controlsInitialized = true;
   }
   const dwmEnabled = !!h.dwm?.enabled, select = $('#dwm-scale');
@@ -1296,18 +1374,22 @@ $('#confirm').addEventListener('keydown', event => {
 });
 
 /* ---------------- Preview ---------------- */
-function previewRef(ref, index) {
-  $('#preview-image').src = ref.data;
-  $('#preview-caption').textContent = t('preview.caption', {n: index + 1, name: ref.name, w: ref.width, h: ref.height});
+function previewRef(ref, index) { openPreview(ref.data, t('preview.caption', {n: index + 1, name: ref.name, w: ref.width, h: ref.height})); }
+// Full-size view of any image: a reference, a result or a gallery item.
+function openPreview(src, caption) {
+  $('#preview-image').src = src;
+  $('#preview-caption').textContent = caption;
   openScrim($('#preview'));
   $('#preview-close').focus();
 }
 const closePreview = () => closeScrim($('#preview'), () => { $('#preview-image').removeAttribute('src'); });
 $('#preview-close').onclick = closePreview;
-$('#preview').addEventListener('click', event => { if (event.target === $('#preview')) closePreview(); });
+// Any click outside the close button's own handler closes the lightbox, the image included.
+$('#preview').addEventListener('click', event => { if (!event.target.closest('#preview-close')) closePreview(); });
 
 /* ---------------- Toast ---------------- */
 let toastTimer = null;
+$('#g-reveal').onclick = () => postJSON('/api/images/gallery/reveal', {}).catch(error => toast(error.message));
 function toast(message, action = null) {
   const node = $('#toast');
   $('#toast-message').textContent = message;
@@ -1324,16 +1406,15 @@ $('#toast-close').onclick = hideToast;
 /* ---------------- File choosing, drop, paste ---------------- */
 function chooseFiles(target = 'source') { state.fileTarget = target; $('#file-input').click(); }
 $('#file-input').onchange = async event => { const files = [...event.target.files]; event.target.value = ''; await addFiles(files, state.fileTarget === 'replace-all' ? 'replace-all' : state.fileTarget); state.fileTarget = 'source'; };
-$('#dropzone').addEventListener('click', () => { state.fileTarget = 'source'; });
-$('#canvas-drop').addEventListener('click', () => { state.fileTarget = 'source'; });
-$('#add-images').onclick = event => { if (event.currentTarget.getAttribute('aria-disabled') !== 'true') chooseFiles('source'); };
-$('#add-extra').onclick = () => chooseFiles('extra');
+$('#dropzone').onclick = event => toggleReplaceMenu(event.currentTarget, 'source');
+$('#canvas-drop-open').onclick = event => toggleReplaceMenu(event.currentTarget, 'source');
+$('#add-images').onclick = event => { if (event.currentTarget.getAttribute('aria-disabled') !== 'true') toggleReplaceMenu(event.currentTarget, 'source'); };
+$('#add-extra').onclick = event => toggleReplaceMenu(event.currentTarget, 'extra');
 $('#shrink').onclick = shrinkSource;
 $('#use-1k').onclick = () => { state.resolution = 1024; render(); };
 // target: where the pick goes ('source' adds; a slot index replaces that image).
 function pickFromGallery(target = 'source') { gallery.pickTarget = target; gallery.picking = true; gallery.selecting = true; route('gallery'); }
-$('#add-from-gallery').onclick = event => { if (event.currentTarget.getAttribute('aria-disabled') !== 'true') pickFromGallery('source'); };
-// Replace on a single image: a small menu to upload a file or pick from the Gallery.
+// Add or Replace: a small menu to pick from the Gallery or upload a file (target: 'source', 'extra' or a slot index).
 var replaceMenuFor = null; // var: renderSlots() can run before this line
 function closeReplaceMenu() {
   replaceMenuFor = null;
@@ -1352,7 +1433,7 @@ function openReplaceMenu(button, index, focus) {
   if (focus) menu.querySelector('button').focus();
 }
 document.addEventListener('click', event => { if (!event.target.closest('#replace-menu, [aria-haspopup="menu"]')) closeReplaceMenu(); });
-for (const zone of [$('#dropzone'), $('#canvas-drop'), $('#canvas')]) {
+for (const zone of [$('#dropzone'), $('#canvas-drop'), $('#canvas'), $('#add-extra')]) {
   zone.addEventListener('dragover', event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); zone.classList.add('drag'); } });
   zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
   zone.addEventListener('drop', event => {
@@ -1360,7 +1441,7 @@ for (const zone of [$('#dropzone'), $('#canvas-drop'), $('#canvas')]) {
     const files = [...event.dataTransfer.files].filter(f => f.type.startsWith('image/'));
     if (!files.length || WF[state.wf].images === 0) return;
     event.preventDefault(); event.stopPropagation();
-    addFiles(files, 'source');
+    addFiles(files, zone.id === 'add-extra' ? 'extra' : 'source');
   });
 }
 document.addEventListener('paste', event => {
@@ -1381,7 +1462,14 @@ $('#seed-random').onclick = () => {
   const [value] = crypto.getRandomValues(new Uint32Array(1));
   $('#seed').value = String(value); renderSettings();
 };
-for (const id of ['steps', 'count', 'seed', 'custom-width', 'custom-height']) $('#' + id).addEventListener('input', () => renderSettings());
+for (const id of ['steps', 'count', 'seed', 'custom-width', 'custom-height', 'quality']) $('#' + id).addEventListener('input', () => renderSettings());
+$('#quality-value').addEventListener('change', event => {
+  const text = event.target.value.trim().toLowerCase();
+  const value = !text || text === 'off' || text === t('adv.quality_off').toLowerCase() ? 0 : Number(text.replace(',', '.'));
+  event.target.blur();
+  if (Number.isFinite(value)) setQuality(value); else renderSettings();
+});
+$('#quality-value').addEventListener('keydown', event => { if (event.key === 'Enter') event.target.blur(); });
 for (const button of $$('[data-step-for]')) button.onclick = () => {
   const input = $('#' + button.dataset.stepFor), min = Number(input.min || 1), max = input.max ? Number(input.max) : Infinity;
   input.value = String(Math.min(max, Math.max(min, (Number(input.value) || min) + Number(button.dataset.delta))));
@@ -1444,9 +1532,10 @@ document.addEventListener('pointerdown', event => { if (!$('#lang-menu').contain
 document.addEventListener('keydown', event => {
   if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') { event.preventDefault(); generate(); return; }
   // Cmd/Ctrl+Z undoes the last paint stroke; text fields keep their own undo.
-  if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'z' && !$('#editor').hidden
+  if ((event.metaKey || event.ctrlKey) && !event.altKey && ['z', 'y'].includes(event.key.toLowerCase()) && !$('#editor').hidden
     && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && !document.activeElement?.isContentEditable) {
-    event.preventDefault(); $('#undo').click(); return;
+    const redo = event.shiftKey || event.key.toLowerCase() === 'y';
+    event.preventDefault(); $(redo ? '#redo' : '#undo').click(); return;
   }
   if (event.key === 'Escape') {
     if ($('#replace-menu')) return closeReplaceMenu();
@@ -1517,7 +1606,7 @@ function renderGallery() {
   for (const item of gallery.items) { const id = wfOfItem(item); counts[id] = (counts[id] || 0) + 1; }
   $('#g-filters').replaceChildren(...[['all', t('g.all')], ...WORKFLOWS.filter(w => counts[w.id] || workflowAvailable(w)).map(w => [w.id, t(`wf.${w.id}.title`)])].map(([id, label]) =>
     el('button', {type: 'button', class: 'g-filter', 'aria-pressed': String(!gallery.trashView && gallery.filter === id), onclick: () => { gallery.trashView = false; gallery.filter = id; gallery.selected.clear(); gallery.detail = null; renderGallery(); }},
-      el('span', {text: label}), el('span', {class: 'n', text: String(counts[id] || 0)}))));
+      el('span', {text: label, title: label}), el('span', {class: 'n', text: String(counts[id] || 0)}))));
   $('#g-trash-tab').setAttribute('aria-pressed', String(gallery.trashView));
   $('#g-search').placeholder = t(gallery.trashView ? 'g.search_trash' : 'g.search');
   const items = shownItems();
@@ -1525,8 +1614,8 @@ function renderGallery() {
   $('#g-sub').textContent = gallery.trashView
     ? t('g.sub_trash', {n: gallery.trash.length, size: formatBytes(gallery.trash.reduce((sum, item) => sum + (item.size || 0), 0))})
     : pickingOne() ? t('g.pick_one') : gallery.picking ? t('g.pick_refs') : t('g.sub', {n: items.length});
-  $('#g-head-actions').hidden = gallery.trashView;
-  $('#g-trash-actions').hidden = !gallery.trashView || !gallery.trash.length;
+  // Trash uses the same Select (then Restore / Delete forever in the bar); Select all + Delete forever empties it.
+  $('#g-head-actions').hidden = gallery.trashView && !gallery.trash.length;
   $('#trash-note').hidden = true;
   $('#g-select-toggle').textContent = t(gallery.picking ? 'g.cancel' : gallery.selecting ? 'g.done' : 'g.select');
   // Select all / Deselect all: only while selecting, over the images shown (filter + search apply).
@@ -1545,14 +1634,18 @@ function galleryCard(item) {
   const selected = gallery.selected.has(item.id);
   const card = el('article', {class: 'card' + (gallery.detail === item.id ? ' active' : ''), role: 'listitem', 'data-id': item.id, 'aria-selected': String(selected)});
   const check = el('button', {type: 'button', class: 'card-check', role: 'checkbox', 'aria-checked': String(selected), 'aria-label': itemTitle(item), onclick: event => { event.stopPropagation(); toggleSelect(item.id); }}, icon('check'));
+  const open = () => (gallery.selecting || gallery.selected.size) ? toggleSelect(item.id) : openDetails(item.id);
   if (gallery.trashView) {
     // Falls back to the trash icon if the file can no longer be read.
     const thumb = el('img', {src: trashThumb(item), alt: '', loading: 'lazy', decoding: 'async', onerror: event => event.target.replaceWith(icon('trash'))});
-    card.append(check, el('div', {class: 'card-trash card-img checker', tabindex: '0', role: 'button', 'aria-label': itemTitle(item), onclick: () => openDetails(item.id), onkeydown: e => { if (e.key === 'Enter') openDetails(item.id); }}, thumb),
-      el('div', {class: 'card-body'}, el('b', {text: itemTitle(item), title: item.prompt || item.name}), el('span', {text: t('g.deleted_at', {when: formatDate(item.deleted_at)})}),
-        el('div', {class: 'card-trash-actions'},
-          el('button', {type: 'button', class: 'btn', text: t('g.restore'), disabled: gallery.busy, onclick: () => restoreImages([item.id])}),
-          el('button', {type: 'button', class: 'btn btn-danger', text: t('g.delete'), disabled: gallery.busy, onclick: () => purgeImages([item.id])}))));
+    // Same hover bar as gallery cards: Restore · Delete forever.
+    const act = (ic, key, onclick, cls) => el('button', {type: 'button', class: cls, title: t(key), 'aria-label': t(key), disabled: gallery.busy, onclick: event => { event.stopPropagation(); onclick(); }}, icon(ic), el('span', {text: t(key)}));
+    const hover = el('div', {class: 'card-hover'},
+      act('restore', 'g.restore', () => restoreImages([item.id])),
+      act('trash', 'g.delete', () => purgeImages([item.id]), 'danger'));
+    card.append(check, el('div', {style: 'position:relative'},
+      el('div', {class: 'card-trash card-img checker', tabindex: '0', role: 'button', 'aria-label': itemTitle(item), onclick: open, onkeydown: e => { if (e.key === 'Enter') open(); }}, thumb), hover),
+      el('div', {class: 'card-body'}, el('b', {text: itemTitle(item), title: item.prompt || item.name}), el('span', {text: t('g.deleted_at', {when: formatDate(item.deleted_at)})})));
     return card;
   }
   if (pickingOne()) {
@@ -1567,14 +1660,13 @@ function galleryCard(item) {
           item.width && item.height ? el('span', {class: 'card-size', text: `${item.width} × ${item.height}`}) : null)));
     return card;
   }
-  const open = () => (gallery.selecting || gallery.selected.size) ? toggleSelect(item.id) : openDetails(item.id);
   const img = el('button', {type: 'button', class: 'card-img checker', 'aria-label': itemTitle(item), onclick: open},
     el('img', {src: item.thumb_url || item.file_url, alt: '', loading: 'lazy', decoding: 'async'}));
   // Icon + label; narrow cards drop the labels (container query), the label stays as tooltip and accessible name.
   const action = (ic, key, onclick, cls) => el('button', {type: 'button', class: cls, title: t(key), 'aria-label': t(key), onclick: event => { event.stopPropagation(); onclick(); }}, icon(ic), el('span', {text: t(key)}));
   const hover = el('div', {class: 'card-hover'},
     action('sparkle', 'card.edit', () => openWithImage('edit', item.name)),
-    canUpscale(item) ? action('maximize', 'card.x2', () => openWithImage('upscale', item.name)) : null,
+    canUpscale(item) ? action('upscale', 'card.x2', () => openWithImage('upscale', item.name)) : null,
     action('trash', 'card.trash', () => trashImages([item.id]), 'danger'));
   // Picking several: the checkbox still batches, and each card also has a one-click Add.
   const quickAdd = el('div', {class: 'card-hover'}, el('button', {type: 'button', class: 'use', onclick: event => { event.stopPropagation(); addPicked([item.name]); }}, icon('plus'), el('span', {text: t('g.add_one')})));
@@ -1625,24 +1717,27 @@ function renderDetails() {
   const image = $('#d-image');
   if (image.dataset.id !== item.id) { image.src = trash ? trashThumb(item) : item.thumb_url || item.file_url; image.dataset.id = item.id; image.alt = itemTitle(item); }
   $('#d-prompt').textContent = item.prompt || item.name;
+  const zoom = $('.g-details .d-image');
+  zoom.onclick = () => openPreview(trash ? trashThumb(item) : item.file_url, [item.width && t('sum.size', {w: item.width, h: item.height}), item.name].filter(Boolean).join(' · '));
+  zoom.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoom.onclick(); } };
   const rows = [[t('d.workflow'), item.mode ? t(`wf.${wfOfItem(item)}.title`) : '—'],
     [t('d.size'), [item.width && `${item.width} × ${item.height}`, item.size && formatBytes(item.size)].filter(Boolean).join(' · ') || '—']];
   if (!trash) rows.push([t('d.steps_seed'), `${item.num_inference_steps ?? '—'} · ${item.seed ?? '—'}`]);
+  if (!trash && item.quality != null) rows.push([t('adv.quality'), qualityText(Number(item.quality))]);
   if (item.seconds > 0) rows.push([t('d.took'), formatDuration(item.seconds)]);
   rows.push([t(trash ? 'd.deleted' : 'd.created'), formatDate(trash ? item.deleted_at : item.created_at)]);
   $('#d-spec').replaceChildren(...rows.flatMap(([k, v]) => [el('dt', {text: k}), el('dd', {text: v})]));
-  const [a1, a2] = $$('.g-details .d-actions');
+  const normal = [$('.g-details .d-actions:not(.d-actions-1)'), $('.g-details .d-actions-2')];
+  const trashRow = $('#d-trash-actions');
+  for (const row of normal) row.hidden = trash;
+  trashRow.hidden = !trash;
   if (trash) {
-    a1.className = 'd-actions d-actions-1';
-    a1.replaceChildren(el('button', {type: 'button', class: 'btn btn-mint', onclick: () => restoreImages([item.id])}, icon('restore'), el('span', {text: t('g.restore_to')})),
+    trashRow.replaceChildren(el('button', {type: 'button', class: 'btn btn-ice', title: t('g.restore_to'), onclick: () => restoreImages([item.id])}, icon('restore'), el('span', {text: t('g.restore')})),
       el('button', {type: 'button', class: 'btn btn-danger', onclick: () => purgeImages([item.id])}, icon('trash'), el('span', {text: t('g.delete_forever')})));
-    a2.hidden = true;
     return;
   }
-  a1.className = 'd-actions';
-  a1.replaceChildren(el('button', {type: 'button', class: 'btn btn-mint', onclick: () => reuseSettings(item)}, icon('repeat'), el('span', {text: t('act.reuse')})),
-    el('button', {type: 'button', class: 'btn btn-ice', onclick: () => openWithImage('edit', item.name)}, icon('sparkle'), el('span', {text: t('act.edit')})));
-  a2.hidden = false;
+  $('#d-regenerate').onclick = () => reuseSettings(item);
+  $('#d-edit').onclick = () => openWithImage('edit', item.name);
   $('#d-inpaint').hidden = !workflowAvailable(WF.inpaint);
   $('#d-inpaint').onclick = () => openWithImage('inpaint', item.name);
   $('#d-upscale').hidden = !canUpscale(item);
@@ -1657,6 +1752,7 @@ function reuseSettings(item) {
   if (wfId === 'rmbg') $('#subject').value = item.prompt || ''; else if (item.prompt) $('#prompt').value = item.prompt;
   if (item.seed != null) $('#seed').value = String(item.seed);
   if (item.num_inference_steps) $('#steps').value = String(item.num_inference_steps);
+  if (item.quality != null) setQuality(item.quality);
   if (item.width && item.height) {
     let match = null;
     for (const res of resolutions()) for (const ratio of Object.keys(RATIOS)) {
@@ -1722,7 +1818,7 @@ $('#sel-restore').onclick = () => restoreImages([...gallery.selected]);
 $('#sel-purge').onclick = () => purgeImages([...gallery.selected]);
 $('#sel-download').onclick = () => { for (const item of shownItems().filter(i => gallery.selected.has(i.id))) el('a', {href: item.file_url, download: item.name}).click(); };
 // Picking for one slot (Replace, or a workflow that takes one image) needs one click, no confirm bar.
-function pickingOne() { return gallery.picking && !gallery.trashView && (typeof gallery.pickTarget === 'number' || WF[state.wf].images !== 'many'); }
+function pickingOne() { return gallery.picking && !gallery.trashView && gallery.pickTarget !== 'extra' && (typeof gallery.pickTarget === 'number' || WF[state.wf].images !== 'many'); }
 $('#sel-add').onclick = () => addPicked(shownItems().filter(i => gallery.selected.has(i.id)).map(i => i.name));
 async function addPicked(names) {
   const pickTarget = gallery.pickTarget; gallery.pickTarget = null; // route() below ends picking
@@ -1734,9 +1830,8 @@ async function addPicked(names) {
   if (state.refs.length > before) toast(t('toast.added', {n: state.refs.length - before}));
   else if (pickTarget != null && names.length) toast(t('toast.replaced'));
 };
-$('#restore-all').onclick = () => restoreImages(gallery.trash.map(i => i.id));
-$('#empty-trash').onclick = () => purgeImages(gallery.trash.map(i => i.id));
 $('#d-close').onclick = closeDetails;
+$('#g-details-scrim').onclick = closeDetails;
 
 /* ---------------- Render ---------------- */
 function render() {

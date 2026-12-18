@@ -35,7 +35,11 @@
           "456",
           "height"
         ],
-        "output": "461"
+        "output": "461",
+        "quality": [
+          "485",
+          "model"
+        ]
       }
     },
     "edit": {
@@ -61,6 +65,10 @@
         "references": [
           "460",
           "filenames"
+        ],
+        "quality": [
+          "485",
+          "model"
         ]
       },
       "references_encoding": "json"
@@ -92,6 +100,10 @@
         "references": [
           "460",
           "filenames"
+        ],
+        "quality": [
+          "485",
+          "model"
         ]
       },
       "references_encoding": "json"

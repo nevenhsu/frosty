@@ -66,7 +66,8 @@ class ImageLibrary:
     thumb_name = ".frosty-thumbs"
     thumb_size = 384
     metadata_fields = ("prompt", "effective_prompt", "seed", "mode", "width", "height",
-                       "num_inference_steps", "seconds", "dwm_scale", "reference_count", "preserve_unmasked")
+                       "num_inference_steps", "seconds", "dwm_scale", "reference_count", "preserve_unmasked",
+                       "quality")
 
     def _name(self, name):
         return _name(name, self.media_types)
@@ -199,6 +200,7 @@ class ImageLibrary:
 
     def gallery(self):
         with self.lock:
+            self._settle_missing_trash()
             hidden = self._hidden()
             items = []
             for path in self.root.iterdir():
@@ -211,6 +213,8 @@ class ImageLibrary:
                 except (OSError, ValueError):
                     continue
             items.sort(key=lambda item: (item["created_at"], item["name"]), reverse=True)
+            self._prune_sidecars()
+            self._prune_thumbnails()
             return dict(ok=True, count=len(items), items=items,
                         trash_count=sum(e["state"] not in {"restored", "purged"} for e in self._entries()))
 
@@ -251,6 +255,66 @@ class ImageLibrary:
         folder = self.root / self.thumb_name
         if folder.is_dir() and not folder.is_symlink():
             self._path(name + ".webp", folder).unlink(missing_ok=True)
+
+    def _settle_missing_trash(self):
+        """A trashed image deleted by hand (inside .frosty-trash) leaves an entry with no
+        picture: finish it as a permanent delete, so its sidecar and preview go too."""
+        for entry in self._entries():
+            if entry["state"] != "trashed":
+                continue
+            try:
+                if self._path(entry["name"], self._folder(entry["id"])).is_file():
+                    continue
+                self._finish_purge(entry)
+            except (OSError, ValueError):
+                continue  # a changed sidecar or odd journal: leave it as it is
+
+    def _prune_sidecars(self):
+        """Drop settings files whose image was deleted from the output folder by hand.
+        Only files that look like this app's metadata; images in Trash or in flight are skipped."""
+        hidden = self._hidden()
+        for sidecar in list(self.root.glob("*.json")):
+            name = sidecar.name[:-len(".json")]
+            if name in hidden:
+                continue
+            try:
+                if self._path(self._name(name)).exists():
+                    continue
+                if any(path.name.startswith(name + ".partial-") for path in self.root.iterdir()):
+                    continue  # publish() writes the settings just before the image appears
+                data = json.loads(self._path(sidecar.name).read_text(encoding="utf-8"))
+                if isinstance(data, dict) and {"prompt", "seed"} <= data.keys():
+                    sidecar.unlink(missing_ok=True)
+            except (OSError, ValueError):
+                continue  # not an image's settings file, or unreadable: leave it
+
+    def _prune_thumbnails(self):
+        """Drop cached previews whose image is gone, e.g. deleted in Finder from the
+        output folder or from inside Trash. Images in flight (moving/restoring) keep theirs."""
+        folder = self.root / self.thumb_name
+        if not folder.is_dir() or folder.is_symlink():
+            return
+        keep = set()
+        for entry in self._entries():
+            if entry["state"] in {"restored", "purged"}:
+                continue
+            try:
+                if entry["state"] != "trashed" or self._path(entry["name"], self._folder(entry["id"])).is_file():
+                    keep.add(entry["name"])
+            except (OSError, ValueError):
+                keep.add(entry["name"])  # unsure: keep it
+        for thumb in folder.iterdir():
+            if thumb.name.startswith(".") or not thumb.name.endswith(".webp"):
+                continue  # temporary files of a thumbnail being written
+            name = thumb.name[:-len(".webp")]
+            if name in keep:
+                continue
+            try:
+                if self._path(name).is_file():
+                    continue
+            except ValueError:
+                continue  # not an image name this library manages
+            thumb.unlink(missing_ok=True)
 
     def _thumbnail_of(self, source):
         folder = self.root / self.thumb_name
@@ -296,6 +360,7 @@ class ImageLibrary:
 
     def trash_items(self):
         with self.lock:
+            self._settle_missing_trash()
             items = []
             for entry in self._entries():
                 if entry["state"] in {"restored", "purged"}:
@@ -303,6 +368,8 @@ class ImageLibrary:
                 item = {key: entry[key] for key in ("id", "asset_id", "name", "state", "deleted_at")}
                 item.update(self._trash_details(entry))
                 items.append(item)
+            self._prune_sidecars()
+            self._prune_thumbnails()
             return dict(ok=True, items=sorted(items, key=lambda item: item["deleted_at"], reverse=True))
 
     def move_to_trash(self, identifier):

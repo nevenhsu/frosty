@@ -1,4 +1,5 @@
 """Sampling constraints must agree between Studio health, requests and graphs."""
+import copy
 import json
 import base64
 import io
@@ -212,3 +213,64 @@ def test_shipped_engine_controls_match_adapter_health(tmp_path, monkeypatch):
     shipped = json.loads((ROOT / "config/comfyui-image-turbo-engines.json").read_text())["engines"][0]["controls"]
     for key in ("max_references", "max_references_by_mode", "steps"):
         assert shipped[key] == live[key]
+
+
+class LoraList:
+    def __init__(self, names):
+        self.names, self.calls = names, 0
+
+    def models(self, folder):
+        assert folder == "loras"
+        self.calls += 1
+        return self.names
+
+
+def quality_engine(tmp_path, names=("Q2.1_Quality_lora.safetensors",)):
+    config = comfy.load_config(ROOT / "config/comfyui-image-turbo.json")
+    return comfy.ComfyImageEngine(config, client=LoraList(list(names)), output_dir=tmp_path)
+
+
+@pytest.mark.parametrize("mode", ["t2i", "edit", "masked"])
+def test_quality_lora_follows_strength_and_is_removed_when_off(tmp_path, mode):
+    engine = quality_engine(tmp_path)
+    images = {"t2i": {}, "edit": {"images_b64": ["x"]}, "masked": {"images_b64": ["x"]}}[mode]
+    spec = comfy.ImageRequest.model_construct(prompt="A cup", mode={"t2i": "generate"}.get(mode, mode),
+                                              images_b64=images.get("images_b64", []), quality=0.6,
+                                              negative_prompt="", steps=6, guidance=1.0, width=512, height=512,
+                                              n=1, seed=None, mask_b64="m" if mode == "masked" else None,
+                                              preserve_unmasked=True)
+    workflow_spec = engine.config.workflows[mode]
+    graph = copy.deepcopy(workflow_spec.template)
+    assert engine._apply_quality(graph, workflow_spec.bindings, 0.6) == 0.6
+    assert graph["485"]["inputs"]["strength"] == 0.6 and graph["482"]["inputs"]["model"] == ["485", 0]
+    graph = copy.deepcopy(workflow_spec.template)
+    assert engine._apply_quality(graph, workflow_spec.bindings, 0) == 0
+    assert "485" not in graph and graph["482"]["inputs"]["model"] == ["480", 0]
+    assert engine.quality_used(spec) == 0.6
+
+
+def test_quality_defaults_on_and_missing_file_bypasses(tmp_path, monkeypatch):
+    request = comfy.ImageRequest(prompt="A cup", width=512, height=512)
+    assert request.quality == 1.0
+    with pytest.raises(ValueError):
+        comfy.ImageRequest(prompt="A cup", quality=2)
+    engine = quality_engine(tmp_path)
+    assert engine.build_workflow(request, 1)["485"]["inputs"]["strength"] == 1.0
+    missing = quality_engine(tmp_path, names=())
+    graph = missing.build_workflow(request, 1)
+    assert "485" not in graph and graph["482"]["inputs"]["model"] == ["480", 0]
+    assert missing.quality_used(request) == 0.0
+    missing.quality_available()
+    assert missing.client.calls == 1  # a miss is cached for 30 s
+    monkeypatch.setattr(comfy, "engine", engine)
+    control = TestClient(comfy.app).get("/health").json()["controls"]["quality"]
+    assert control == {"min": 0, "max": 1.5, "step": 0.05, "default": 1.0, "available": True}
+
+
+def test_base_profile_has_no_quality_control(tmp_path, monkeypatch):
+    config = comfy.load_config(ROOT / "config/comfyui-image.json")
+    engine = comfy.ComfyImageEngine(config, client=object(), output_dir=tmp_path)
+    monkeypatch.setattr(comfy, "engine", engine)
+    assert "quality" not in TestClient(comfy.app).get("/health").json()["controls"]
+    request = comfy.ImageRequest(prompt="A cup", steps=20)
+    assert engine.quality_used(request) is None

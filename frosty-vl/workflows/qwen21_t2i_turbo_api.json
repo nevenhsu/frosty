@@ -111,7 +111,7 @@
     "class_type": "BasicGuider",
     "inputs": {
       "model": [
-        "480",
+        "485",
         0
       ],
       "conditioning": [
@@ -158,6 +158,20 @@
     },
     "_meta": {
       "title": "Viggle Turbo · editable steps · no CFG"
+    }
+  },
+  "485": {
+    "class_type": "FrostyViggleTurboLora",
+    "inputs": {
+      "model": [
+        "480",
+        0
+      ],
+      "lora_name": "Q2.1_Quality_lora.safetensors",
+      "strength": 1.0
+    },
+    "_meta": {
+      "title": "Quality LoRA | Realistic texture (removed when off)"
     }
   }
 }
